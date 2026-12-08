@@ -381,7 +381,7 @@
     <script>
         /**
          * ============================================================================
-         * 1. NHẬN DIỆN ĐIỆN THOẠI VS MÁY TÍNH (CHỈ HIỂN THỊ & KHÓA CUỘC HỌP Ở ĐIỆN THOẠI)
+         * 1. NHẬN DIỆN ĐIỆN THOẠI VS MÁY TÍNH
          * ============================================================================
          */
         function detectMobilePhoneOrTablet() {
@@ -401,7 +401,6 @@
             const liveZh = document.getElementById('live-zh-container');
 
             if (isMobileDevice) {
-                // Trên điện thoại: Luôn hiện thanh điều khiển dưới đáy & nút Cuộc họp
                 if (headerMeetingBtn) {
                     headerMeetingBtn.classList.remove('hidden');
                     headerMeetingBtn.classList.add('inline-flex');
@@ -412,7 +411,6 @@
                     liveZh.innerHTML = '<span class="text-slate-500 text-sm sm:text-base font-sans italic">Bấm "Nghe & Dịch" hoặc "Cuộc họp" để bắt đầu thu tiếng Trung...</span>';
                 }
             } else {
-                // Trên máy tính: Ẩn hoàn toàn nút Cuộc họp (Khóa) để máy tính không bao giờ bị khóa cảm ứng/chuột
                 if (headerMeetingBtn) {
                     headerMeetingBtn.classList.add('hidden');
                     headerMeetingBtn.classList.remove('inline-flex');
@@ -429,12 +427,12 @@
          * ============================================================================
          */
         const STORAGE_KEYS = {
-            HISTORY: 'zhvi_live_history_v4',
-            VOCAB: 'zhvi_live_vocab_v4',
-            THEME: 'zhvi_live_theme_v4',
-            RUBY: 'zhvi_live_ruby_v4',
-            PIP_SIZE: 'zhvi_live_pip_size_v4',
-            SENSITIVITY: 'zhvi_live_sens_v4'
+            HISTORY: 'zhvi_live_history_v5',
+            VOCAB: 'zhvi_live_vocab_v5',
+            THEME: 'zhvi_live_theme_v5',
+            RUBY: 'zhvi_live_ruby_v5',
+            PIP_SIZE: 'zhvi_live_pip_size_v5',
+            SENSITIVITY: 'zhvi_live_sens_v5'
         };
 
         const translationCache = new Map();
@@ -517,7 +515,7 @@
             };
         }
 
-        // Bộ giữ sáng màn hình tự động trên điện thoại (Sử dụng Wake Lock API chuẩn, không phát video nền gây xung đột micro iOS)
+        // Bộ giữ sáng màn hình tự động trên điện thoại (Wake Lock API chuẩn)
         let wakeLockSentinel = null;
 
         async function enableMobileKeepAwake() {
@@ -547,7 +545,7 @@
 
         /**
          * ============================================================================
-         * 3. LỌC TIẾNG TRUNG GIẢN THỂ (BỎ QUA TIẾNG VIỆT) & CHỐNG TRÀN CÂU DÀI
+         * 3. LỌC TIẾNG TRUNG GIẢN THỂ & CHỐNG TRÀN CÂU DÀI
          * ============================================================================
          */
         function getAccuratePinyin(chineseText) {
@@ -562,9 +560,9 @@
 
         function extractSimplifiedChineseOnly(rawText) {
             const clean = (rawText || '').trim();
-            if (!clean || !/[一-鿿]/.test(clean)) return '';
+            if (!clean || !/[\u4e00-\u9fff]/.test(clean)) return '';
 
-            const chineseSegments = clean.match(/[一-鿿0-9，。！？、；：“”‘’（）《》〈〉【】…—·.,!?]+/g);
+            const chineseSegments = clean.match(/[\u4e00-\u9fff0-9，。！？、；：“”‘’（）《》〈〉【】…—·.,!?]+/g);
             if (!chineseSegments) return '';
 
             const joined = chineseSegments
@@ -572,7 +570,7 @@
                 .replace(/\s+/g, '')
                 .trim();
 
-            return /[一-鿿]/.test(joined) ? joined : '';
+            return /[\u4e00-\u9fff]/.test(joined) ? joined : '';
         }
 
         function getCompactDisplayWindow(zhText, maxChars = 30) {
@@ -686,7 +684,7 @@
             }
             return Array.from(text).map(char => ({
                 text: char,
-                isWordLike: /[一-龥]/.test(char)
+                isWordLike: /[\u4e00-\u9fa5]/.test(char)
             }));
         }
 
@@ -708,7 +706,7 @@
 
             const tokens = segmentChineseText(zhText);
             tokens.forEach(token => {
-                const isChineseWord = token.isWordLike && /[一-龥]/.test(token.text);
+                const isChineseWord = token.isWordLike && /[\u4e00-\u9fa5]/.test(token.text);
                 if (!isChineseWord) {
                     const span = document.createElement('span');
                     span.textContent = token.text;
@@ -797,13 +795,14 @@
 
         /**
          * ============================================================================
-         * 6. BỘ LỌC TẠP ÂM DSP ĐỘ TRỄ THẤP
+         * 6. BỘ HIỂN THỊ SÓNG ÂM & LỌC DSP (TÁCH RIÊNG MOBILE ĐỂ KHÔNG CHIẾM MIC iOS)
          * ============================================================================
          */
         let audioContext = null;
         let mediaStream = null;
         let compressorNode = null;
         let analyserFrameId = null;
+        let mobileSpeechActivityLevel = 0;
 
         const visualizerCanvas = document.getElementById('vocal-visualizer');
         const visCtx = visualizerCanvas.getContext('2d');
@@ -865,7 +864,69 @@
             applySensitivityProfile();
         });
 
-        async function startVocalDSPAndVisualizer() {
+        function renderWaveformBars(percent, getBarAmplitude) {
+            const dbLabel = document.getElementById('audio-db-label');
+            const vadBadge = document.getElementById('vad-indicator');
+            dbLabel.textContent = `${percent}%`;
+
+            const threshold = state.sensitivity === 'high' ? 10 : 18;
+            if (percent >= threshold) {
+                vadBadge.textContent = 'Đang thu giọng nói';
+                vadBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition-colors';
+            } else {
+                vadBadge.textContent = 'Lọc nền yên tĩnh';
+                vadBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 transition-colors';
+            }
+
+            const w = visualizerCanvas.width;
+            const h = visualizerCanvas.height;
+            visCtx.clearRect(0, 0, w, h);
+
+            const barTotal = 32;
+            const gap = 4;
+            const barWidth = Math.max(3, (w - (barTotal - 1) * gap) / barTotal);
+
+            for (let b = 0; b < barTotal; b++) {
+                const normalized = getBarAmplitude(b, barTotal);
+                const barHeight = Math.max(4, normalized * (h - 6));
+                const x = b * (barWidth + gap);
+                const y = (h - barHeight) / 2;
+
+                visCtx.fillStyle = percent >= threshold ? '#38bdf8' : '#334155';
+                visCtx.beginPath();
+                visCtx.roundRect(x, y, barWidth, barHeight, 3);
+                visCtx.fill();
+            }
+        }
+
+        // Trên Điện thoại (iOS/Android): KHÔNG gọi getUserMedia song song với SpeechRecognition
+        // để tránh iOS Safari tranh chấp quyền micro khiến lần bật lại thứ 2 không thu âm được.
+        function startMobileSpeechVisualizer() {
+            resizeVisualizerCanvas();
+            mobileSpeechActivityLevel = 0;
+            let phase = 0;
+
+            const loop = () => {
+                if (!state.isListening) return;
+                phase += 0.22;
+                mobileSpeechActivityLevel = Math.max(0, mobileSpeechActivityLevel * 0.88);
+                const percent = Math.min(100, Math.round(mobileSpeechActivityLevel));
+
+                renderWaveformBars(percent, (b, total) => {
+                    if (percent < 8) return 0.06;
+                    const centerDist = Math.abs(b - total / 2) / (total / 2);
+                    const envelope = 1 - centerDist * 0.65;
+                    const wave = 0.55 + 0.45 * Math.sin(phase + b * 0.55);
+                    return Math.min(1, (percent / 100) * envelope * wave * 1.25);
+                });
+
+                analyserFrameId = requestAnimationFrame(loop);
+            };
+            loop();
+        }
+
+        // Trên Máy tính: Chạy bộ lọc DSP Web Audio đầy đủ
+        async function startDesktopVocalDSPAndVisualizer() {
             try {
                 mediaStream = await navigator.mediaDevices.getUserMedia({
                     audio: {
@@ -875,6 +936,12 @@
                         channelCount: 1
                     }
                 });
+
+                if (!state.isListening) {
+                    mediaStream.getTracks().forEach(t => t.stop());
+                    mediaStream = null;
+                    return;
+                }
 
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 audioContext = new AudioCtx({ latencyHint: 'interactive' });
@@ -922,8 +989,6 @@
                 const endBin = Math.min(analyser.frequencyBinCount - 1, Math.ceil(3400 / binSize));
                 const freqData = new Uint8Array(analyser.frequencyBinCount);
 
-                const dbLabel = document.getElementById('audio-db-label');
-                const vadBadge = document.getElementById('vad-indicator');
                 resizeVisualizerCanvas();
 
                 const renderLoop = () => {
@@ -940,51 +1005,27 @@
                     const gainFactor = state.sensitivity === 'high' ? 1.5 : 1.05;
                     const percent = Math.min(100, Math.round((vocalAvg / 120) * 100 * gainFactor));
 
-                    dbLabel.textContent = `${percent}%`;
-
-                    const threshold = state.sensitivity === 'high' ? 10 : 18;
-                    if (percent >= threshold) {
-                        vadBadge.textContent = 'Đang thu giọng nói';
-                        vadBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition-colors';
-                    } else {
-                        vadBadge.textContent = 'Lọc nền yên tĩnh';
-                        vadBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 transition-colors';
-                    }
-
-                    const w = visualizerCanvas.width;
-                    const h = visualizerCanvas.height;
-                    visCtx.clearRect(0, 0, w, h);
-
-                    const barTotal = 32;
-                    const gap = 4;
-                    const barWidth = Math.max(3, (w - (barTotal - 1) * gap) / barTotal);
-
-                    for (let b = 0; b < barTotal; b++) {
-                        const freqIdx = startBin + Math.floor((b / barTotal) * (endBin - startBin));
+                    renderWaveformBars(percent, (b, total) => {
+                        const freqIdx = startBin + Math.floor((b / total) * (endBin - startBin));
                         const rawVal = freqData[freqIdx] || 0;
-                        const normalized = Math.min(1, (rawVal / 200) * gainFactor);
-                        const barHeight = Math.max(4, normalized * (h - 6));
-
-                        const x = b * (barWidth + gap);
-                        const y = (h - barHeight) / 2;
-
-                        visCtx.fillStyle = percent >= threshold ? '#38bdf8' : '#334155';
-                        visCtx.beginPath();
-                        visCtx.roundRect(x, y, barWidth, barHeight, 3);
-                        visCtx.fill();
-                    }
+                        return Math.min(1, (rawVal / 200) * gainFactor);
+                    });
 
                     analyserFrameId = requestAnimationFrame(renderLoop);
                 };
 
                 renderLoop();
             } catch (err) {
-                console.warn('DSP Microphone Error:', err);
+                console.warn('Desktop DSP Microphone Error:', err);
             }
         }
 
         function stopVocalDSPAndVisualizer() {
-            if (analyserFrameId) cancelAnimationFrame(analyserFrameId);
+            if (analyserFrameId) {
+                cancelAnimationFrame(analyserFrameId);
+                analyserFrameId = null;
+            }
+            mobileSpeechActivityLevel = 0;
             if (mediaStream) {
                 mediaStream.getTracks().forEach(t => t.stop());
                 mediaStream = null;
@@ -1003,12 +1044,38 @@
 
         /**
          * ============================================================================
-         * 7. NHẬN DIỆN GIỌNG NÓI SIÊU NHANH + TỰ CẮT CÂU DÀI CHỐNG TRÀN CHỮ
+         * 7. NHẬN DIỆN GIỌNG NÓI SIÊU NHANH (TẠO PHIÊN MỚI SẠCH KHI BẬT LẠI TRÊN iOS)
          * ============================================================================
          */
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
         let interimTranslateTimer = null;
+        let recognitionWatchdogTimer = null;
+        let recognitionHasStarted = false;
+
+        function destroySpeechRecognition() {
+            clearTimeout(recognitionWatchdogTimer);
+            recognitionWatchdogTimer = null;
+            recognitionHasStarted = false;
+
+            if (recognition) {
+                const oldRec = recognition;
+                recognition = null;
+                oldRec.onstart = null;
+                oldRec.onsoundstart = null;
+                oldRec.onspeechstart = null;
+                oldRec.onspeechend = null;
+                oldRec.onsoundend = null;
+                oldRec.onresult = null;
+                oldRec.onerror = null;
+                oldRec.onend = null;
+                try {
+                    oldRec.abort();
+                } catch (e) {
+                    try { oldRec.stop(); } catch (e2) {}
+                }
+            }
+        }
 
         function updateLiveDisplay(zhSegment, pinyinText, viText) {
             const compactZh = getCompactDisplayWindow(zhSegment, 30);
@@ -1028,7 +1095,7 @@
             drawPipFrame();
         }
 
-        function initSpeechRecognition() {
+        function createFreshSpeechRecognition() {
             if (!SpeechRecognition) {
                 showToast('Trình duyệt không hỗ trợ nhận diện giọng nói. Hãy dùng Safari (iOS) hoặc Chrome/Edge.', 'error');
                 return null;
@@ -1041,11 +1108,27 @@
             rec.maxAlternatives = 1;
 
             rec.onstart = () => {
+                if (recognition !== rec) return;
+                recognitionHasStarted = true;
+                clearTimeout(recognitionWatchdogTimer);
                 state.autoCommittedLength = 0;
                 updateListeningUI(true);
             };
 
+            rec.onsoundstart = () => {
+                if (recognition !== rec) return;
+                mobileSpeechActivityLevel = Math.max(mobileSpeechActivityLevel, 38);
+            };
+
+            rec.onspeechstart = () => {
+                if (recognition !== rec) return;
+                mobileSpeechActivityLevel = Math.max(mobileSpeechActivityLevel, 68);
+            };
+
             rec.onresult = (event) => {
+                if (recognition !== rec || !state.isListening) return;
+                mobileSpeechActivityLevel = Math.min(98, Math.max(mobileSpeechActivityLevel + 28, 72));
+
                 let interimTranscript = '';
                 let finalTranscript = '';
 
@@ -1105,29 +1188,55 @@
             };
 
             rec.onerror = (event) => {
-                if (event.error === 'not-allowed') {
+                if (recognition !== rec) return;
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
                     showToast('Quyền Micro bị chặn. Hãy cho phép Micro trong Cài đặt Safari / trình duyệt!', 'error');
                     stopListening();
                 }
             };
 
             rec.onend = () => {
+                if (recognition !== rec) return;
                 state.autoCommittedLength = 0;
+
                 if (state.isListening) {
+                    // Tự tạo lại phiên mới sạch khi trình duyệt tự ngắt sau một khoảng nghỉ
                     setTimeout(() => {
-                        if (state.isListening) {
+                        if (!state.isListening) return;
+                        destroySpeechRecognition();
+                        const nextRec = createFreshSpeechRecognition();
+                        if (nextRec) {
+                            recognition = nextRec;
                             try {
-                                rec.lang = 'zh-CN';
-                                rec.start();
+                                nextRec.start();
                             } catch (e) {}
                         }
-                    }, 10);
+                    }, isMobileDevice ? 120 : 20);
                 } else {
                     updateListeningUI(false);
                 }
             };
 
             return rec;
+        }
+
+        function savePendingSentenceToHistory() {
+            const pendingZh = extractSimplifiedChineseOnly(state.currentZh);
+            const pendingVi = (state.currentVi || '').trim();
+            if (!pendingZh) return;
+
+            const isDuplicate = state.history.length > 0 && state.history[0].zh === pendingZh;
+            if (!isDuplicate) {
+                state.history.unshift({
+                    id: Date.now(),
+                    time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                    zh: pendingZh,
+                    pinyin: state.currentPinyin || getAccuratePinyin(pendingZh),
+                    vi: pendingVi && !pendingVi.startsWith('Bản dịch') ? pendingVi : ''
+                });
+                saveHistoryToStorage();
+                renderLists();
+            }
         }
 
         async function commitFinalSentence(rawSentence) {
@@ -1163,35 +1272,62 @@
 
         function startListening() {
             if (state.isListening) return;
+
+            hasFlushedSessionOnExit = false;
             state.isListening = true;
             state.autoCommittedLength = 0;
+            state.lastCommittedSource = '';
             updateListeningUI(true);
 
-            if (!recognition) {
-                recognition = initSpeechRecognition();
-            }
-            if (recognition) {
-                recognition.lang = 'zh-CN';
+            // Hủy sạch phiên cũ và khởi tạo phiên nhận diện mới 100% trong sự kiện chạm của người dùng
+            destroySpeechRecognition();
+            const freshRec = createFreshSpeechRecognition();
+            if (freshRec) {
+                recognition = freshRec;
                 try {
-                    recognition.start();
+                    freshRec.start();
                 } catch (e) {}
+
+                // Cơ chế tự phục hồi nếu iOS Safari chưa nhả xong phiên audio cũ ở lần bật lại
+                recognitionWatchdogTimer = setTimeout(() => {
+                    if (state.isListening && !recognitionHasStarted) {
+                        destroySpeechRecognition();
+                        const retryRec = createFreshSpeechRecognition();
+                        if (retryRec) {
+                            recognition = retryRec;
+                            try {
+                                retryRec.start();
+                            } catch (e) {}
+                        }
+                    }
+                }, 850);
             }
 
-            enableMobileKeepAwake();
-            startVocalDSPAndVisualizer();
+            if (isMobileDevice) {
+                enableMobileKeepAwake();
+                startMobileSpeechVisualizer();
+            } else {
+                startDesktopVocalDSPAndVisualizer();
+            }
         }
 
         function stopListening() {
             if (state.isMeetingLocked) return;
+
+            clearTimeout(interimTranslateTimer);
+            if (activeTranslateController) {
+                try { activeTranslateController.abort(); } catch (e) {}
+            }
+
+            // Lưu câu đang dịch dở vào lịch sử trước khi dừng hẳn
+            savePendingSentenceToHistory();
+
             state.isListening = false;
+            state.autoCommittedLength = 0;
             updateListeningUI(false);
             disableMobileKeepAwake();
             stopVocalDSPAndVisualizer();
-            if (recognition) {
-                try {
-                    recognition.stop();
-                } catch (e) {}
-            }
+            destroySpeechRecognition();
         }
 
         function updateListeningUI(listening) {
@@ -1257,7 +1393,6 @@
         });
 
         function activateMeetingLockMode() {
-            // Tuyệt đối chỉ khóa trên điện thoại, không bao giờ khóa máy tính
             if (!isMobileDevice) return;
             if (state.isMeetingLocked) return;
 
@@ -1269,7 +1404,6 @@
             document.getElementById('confirm-modal').classList.add('hidden');
             document.getElementById('confirm-modal').classList.remove('flex');
 
-            // Khóa cảm ứng trên trang web điện thoại
             document.body.classList.add('mobile-meeting-locked');
             document.querySelectorAll('button, input, select').forEach(el => {
                 el.disabled = true;
@@ -1277,7 +1411,6 @@
 
             meetingLockShield.classList.remove('hidden');
 
-            // Phóng to khung phụ đề rõ nét cho cuộc họp
             const subtitleCard = document.getElementById('live-subtitle-card');
             subtitleCard.classList.add('ring-2', 'ring-amber-400/80', 'mt-6');
             document.getElementById('live-zh-container').classList.remove('text-2xl', 'sm:text-3xl');
@@ -1304,12 +1437,13 @@
 
         /**
          * ============================================================================
-         * 9. TỰ ĐỘNG LƯU LỊCH SỬ & TRỞ VỀ CHẾ ĐỘ ĐẦU KHI ĐÓNG TAB HOẶC THOÁT SAFARI
+         * 9. TỰ LƯU & RESET CHỈ KHI THOÁT Ở ĐIỆN THOẠI (MÁY TÍNH CHUYỂN TAB VẪN DỊCH)
          * ============================================================================
          */
         let hasFlushedSessionOnExit = false;
 
-        function flushAndResetSessionOnClose() {
+        function resetMobileSessionOnExit() {
+            if (!isMobileDevice) return;
             if (hasFlushedSessionOnExit) return;
             hasFlushedSessionOnExit = true;
 
@@ -1318,37 +1452,15 @@
                 try { activeTranslateController.abort(); } catch (e) {}
             }
 
-            // Tự động lưu câu đang nghe/dịch dở vào Lịch sử trước khi đóng tab hoặc thoát Safari
-            const pendingZh = extractSimplifiedChineseOnly(state.currentZh);
-            const pendingVi = (state.currentVi || '').trim();
-
-            if (pendingZh) {
-                const isDuplicate = state.history.length > 0 && state.history[0].zh === pendingZh;
-                if (!isDuplicate) {
-                    state.history.unshift({
-                        id: Date.now(),
-                        time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-                        zh: pendingZh,
-                        pinyin: state.currentPinyin || getAccuratePinyin(pendingZh),
-                        vi: pendingVi && !pendingVi.startsWith('Bản dịch') ? pendingVi : ''
-                    });
-                }
-            }
-            saveHistoryToStorage();
+            // Tự động lưu câu đang nghe/dịch dở vào Lịch sử trước khi thoát Safari hoặc đóng tab trên điện thoại
+            savePendingSentenceToHistory();
 
             // Dừng thu âm, giải phóng Micro và mở khóa hoàn toàn về chế độ ban đầu
             state.isListening = false;
             state.isMeetingLocked = false;
             disableMobileKeepAwake();
             stopVocalDSPAndVisualizer();
-
-            if (recognition) {
-                try {
-                    recognition.onend = null;
-                    recognition.abort();
-                } catch (e) {}
-                recognition = null;
-            }
+            destroySpeechRecognition();
 
             // Đặt lại giao diện và trạng thái về ban đầu ("Sẵn sàng")
             state.currentZh = '';
@@ -1381,26 +1493,43 @@
             renderLists();
         }
 
-        // Bắt sự kiện đóng tab (pagehide, beforeunload) và thoát Safari / chuyển ứng dụng (visibilitychange)
-        window.addEventListener('pagehide', flushAndResetSessionOnClose);
-        window.addEventListener('beforeunload', flushAndResetSessionOnClose);
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') {
-                flushAndResetSessionOnClose();
-            } else if (document.visibilityState === 'visible') {
+        if (isMobileDevice) {
+            // Chỉ áp dụng tự dừng & reset khi thoát Safari / đóng tab trên ĐIỆN THOẠI
+            window.addEventListener('pagehide', resetMobileSessionOnExit);
+            window.addEventListener('beforeunload', resetMobileSessionOnExit);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') {
+                    resetMobileSessionOnExit();
+                } else if (document.visibilityState === 'visible') {
+                    hasFlushedSessionOnExit = false;
+                }
+            });
+            window.addEventListener('pageshow', () => {
                 hasFlushedSessionOnExit = false;
-            }
-        });
-        window.addEventListener('pageshow', () => {
-            hasFlushedSessionOnExit = false;
-            if (!state.isListening) {
-                document.body.classList.remove('mobile-meeting-locked');
-                meetingLockShield.classList.add('hidden');
-                document.querySelectorAll('button, input, select').forEach(el => {
-                    el.disabled = false;
-                });
-            }
-        });
+                if (!state.isListening) {
+                    document.body.classList.remove('mobile-meeting-locked');
+                    meetingLockShield.classList.add('hidden');
+                    document.querySelectorAll('button, input, select').forEach(el => {
+                        el.disabled = false;
+                    });
+                }
+            });
+        } else {
+            // Trên MÁY TÍNH: Chuyển tab khác vẫn tiếp tục nghe & dịch bình thường;
+            // chỉ lưu lịch sử dự phòng khi người dùng đóng hẳn tab/cửa sổ trình duyệt.
+            window.addEventListener('beforeunload', () => {
+                savePendingSentenceToHistory();
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && state.isListening && !recognition) {
+                    const freshRec = createFreshSpeechRecognition();
+                    if (freshRec) {
+                        recognition = freshRec;
+                        try { freshRec.start(); } catch (e) {}
+                    }
+                }
+            });
+        }
 
         /**
          * ============================================================================
@@ -1622,7 +1751,6 @@
         document.getElementById('tab-history').addEventListener('click', () => setDataTab('history'));
         document.getElementById('tab-vocab').addEventListener('click', () => setDataTab('vocab'));
 
-        // Chỉ xử lý phím tắt Space và P trên máy tính, không bao giờ chặn Ctrl+W / Cmd+W đóng tab
         document.addEventListener('keydown', (e) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return;
             const activeTag = document.activeElement ? document.activeElement.tagName : '';
@@ -1864,7 +1992,6 @@
             renderLists();
             drawIdleVisualizer();
             drawPipFrame();
-            recognition = initSpeechRecognition();
         });
     </script>
 </body>
