@@ -1,1030 +1,1465 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dịch Trung - Việt</title>
-
-  <!-- Cấu hình chạy như App độc lập trên iPhone (PWA) -->
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Dịch Trung-Việt" />
-  <meta name="theme-color" content="#0f172a" />
-
-  <!-- Tự tạo icon ứng dụng khi thêm ra màn hình chính iPhone -->
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230f172a'/%3E%3Crect x='24' y='24' width='464' height='464' rx='90' fill='none' stroke='%2338bdf8' stroke-width='16'/%3E%3Ctext x='256' y='235' font-family='sans-serif' font-size='150' font-weight='bold' fill='%23fbbf24' text-anchor='middle'%3E中%3C/text%3E%3Ctext x='256' y='395' font-family='sans-serif' font-size='120' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EVIỆT%3C/text%3E%3C/svg%3E" />
-
-  <!-- Thư viện chuyển chữ Hán sang Pinyin có dấu thanh điệu chuẩn -->
-  <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"></script>
-
-  <style>
-    :root {
-      --bg-top: #0f172a;
-      --bg-bottom: #1e293b;
-      --bg-bar: #090d16;
-      --accent: #38bdf8;
-      --accent-warm: #fbbf24;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: rgba(255, 255, 255, 0.12);
-      --danger: #ef4444;
-      --success: #22c55e;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-
-    html, body {
-      height: 100%;
-      background: #020617;
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", Roboto, sans-serif;
-      overflow: hidden;
-    }
-
-    .app-shell {
-      width: 100%;
-      max-width: 600px;
-      height: 100dvh;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg-top);
-      position: relative;
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-    }
-
-    /* Thanh trạng thái trên cùng (tự né tai thỏ / Dynamic Island iPhone) */
-    .top-bar {
-      padding-top: calc(10px + env(safe-area-inset-top));
-      padding-bottom: 10px;
-      padding-left: 14px;
-      padding-right: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(9, 13, 22, 0.96);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-      z-index: 10;
-    }
-
-    .status-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--text-muted);
-      flex-shrink: 0;
-    }
-
-    .dot.listening {
-      background: var(--danger);
-      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75);
-      animation: pulse 1.4s infinite;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
-      70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-
-    .status-text {
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .wake-badge {
-      display: none;
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 99px;
-      background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      flex-shrink: 0;
-    }
-
-    .wake-badge.active {
-      display: inline-block;
-    }
-
-    .top-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .icon-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .icon-btn:active {
-      background: rgba(255, 255, 255, 0.2);
-    }
-
-    /* Chia đôi màn hình 50 / 50 */
-    .split-container {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .pane {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .pane-zh {
-      background: var(--bg-top);
-      border-bottom: 2px solid var(--accent);
-    }
-
-    .pane-vi {
-      background: var(--bg-bottom);
-    }
-
-    .pane-header {
-      padding: 6px 14px;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(0, 0, 0, 0.22);
-      flex-shrink: 0;
-    }
-
-    .scroll-area {
-      flex: 1;
-      min-height: 0;
-      padding: 12px 14px 22px;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .empty-hint {
-      color: var(--text-muted);
-      font-size: 14px;
-      line-height: 1.5;
-      opacity: 0.75;
-    }
-
-    /* Văn bản tiếng Trung & từ có thể chạm */
-    .utterance-zh {
-      font-size: 22px;
-      line-height: 1.7;
-      word-break: break-word;
-    }
-
-    .utterance-zh.interim {
-      color: #7dd3fc;
-      opacity: 0.9;
-    }
-
-    .zh-word {
-      display: inline-block;
-      padding: 1px 4px;
-      margin: 1px;
-      border-radius: 6px;
-      background: rgba(56, 189, 248, 0.1);
-      cursor: pointer;
-      transition: background 0.1s, color 0.1s;
-    }
-
-    .zh-word:active,
-    .zh-word.active {
-      background: var(--accent-warm);
-      color: #0f172a;
-      font-weight: 700;
-    }
-
-    /* Văn bản tiếng Việt */
-    .utterance-vi {
-      font-size: 19px;
-      line-height: 1.55;
-      color: #f8fafc;
-      word-break: break-word;
-    }
-
-    .utterance-vi.interim {
-      color: var(--text-muted);
-      font-style: italic;
-    }
-
-    /* Popup tra từ điển tức thì */
-    .dict-popup {
-      position: absolute;
-      left: 12px;
-      right: 12px;
-      bottom: calc(118px + env(safe-area-inset-bottom));
-      background: #172033;
-      border: 1.5px solid var(--accent-warm);
-      border-radius: 16px;
-      padding: 12px 14px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
-      z-index: 30;
-      display: none;
-    }
-
-    .dict-popup.show {
-      display: block;
-      animation: popUp 0.15s ease-out;
-    }
-
-    @keyframes popUp {
-      from { transform: translateY(10px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .dict-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .dict-word-info {
-      display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .dict-hanzi {
-      font-size: 26px;
-      font-weight: 700;
-      color: var(--accent-warm);
-    }
-
-    .dict-pinyin {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    .dict-meaning {
-      font-size: 16px;
-      line-height: 1.45;
-      color: #f8fafc;
-    }
-
-    /* Khu vực điều khiển dưới cùng */
-    .bottom-dock {
-      background: var(--bg-bar);
-      border-top: 1px solid var(--border);
-      padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .quick-input-row {
-      display: flex;
-      gap: 6px;
-    }
-
-    .quick-input-row input {
-      flex: 1;
-      min-width: 0;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      color: var(--text-main);
-      font-size: 15px;
-      outline: none;
-    }
-
-    .quick-input-row input:focus {
-      border-color: var(--accent);
-    }
-
-    .mic-btn {
-      width: 100%;
-      height: 50px;
-      border: none;
-      border-radius: 14px;
-      background: var(--accent);
-      color: #0f172a;
-      font-size: 16px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-
-    .mic-btn.recording {
-      background: var(--danger);
-      color: #ffffff;
-    }
-
-    /* Modal Lịch sử */
-    .history-modal {
-      position: absolute;
-      inset: 0;
-      background: var(--bg-top);
-      z-index: 50;
-      display: none;
-      flex-direction: column;
-    }
-
-    .history-modal.show {
-      display: flex;
-    }
-
-    .history-search {
-      padding: 10px 14px;
-      background: rgba(0, 0, 0, 0.25);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .history-search input {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      color: var(--text-main);
-      font-size: 14px;
-      outline: none;
-    }
-
-    .history-list {
-      flex: 1;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 12px 14px calc(20px + env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .history-card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-    }
-
-    .history-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .history-zh {
-      font-size: 18px;
-      line-height: 1.55;
-      margin-bottom: 6px;
-    }
-
-    .history-vi {
-      font-size: 15px;
-      line-height: 1.45;
-      color: #cbd5e1;
-    }
-  </style>
-</head>
-<body>
-  <div class="app-shell">
-    <!-- Thanh tiêu đề -->
-    <div class="top-bar">
-      <div class="status-group">
-        <span id="statusDot" class="dot"></span>
-        <span id="statusText" class="status-text">Sẵn sàng nghe</span>
-        <span id="wakeBadge" class="wake-badge">Giữ sáng</span>
-      </div>
-      <div class="top-actions">
-        <button class="icon-btn" onclick="openHistory()">Lịch sử (<span id="historyCount">0</span>)</button>
-        <button class="icon-btn" onclick="clearScreen()">Xóa</button>
-      </div>
-    </div>
-
-    <!-- Màn hình chia đôi 50/50 -->
-    <div class="split-container" onclick="handleOutsideTap(event)">
-      <!-- Nửa trên: Tiếng Trung Giản Thể -->
-      <div class="pane pane-zh">
-        <div class="pane-header">
-          <span>简体中文 • Chạm vào từ để tra Pinyin & Nghĩa</span>
-          <span id="latencyBadge"></span>
-        </div>
-        <div id="zhScroll" class="scroll-area">
-          <div id="zhEmptyHint" class="empty-hint">
-            Bấm nút <b>Bắt đầu nghe</b> bên dưới để thu giọng nói tiếng Trung, hoặc nhập chữ Hán vào ô gõ nhanh để thử tra từ.
-          </div>
-          <div id="zhFinalList"></div>
-          <div id="zhInterim" class="utterance-zh interim"></div>
-        </div>
-      </div>
-
-      <!-- Nửa dưới: Tiếng Việt -->
-      <div class="pane pane-vi">
-        <div class="pane-header">
-          <span>Tiếng Việt • Dịch trực tiếp</span>
-          <span>Tự cuộn</span>
-        </div>
-        <div id="viScroll" class="scroll-area">
-          <div id="viEmptyHint" class="empty-hint">
-            Bản dịch tiếng Việt sẽ tự động hiển thị song song tại đây theo thời gian thực.
-          </div>
-          <div id="viFinalList"></div>
-          <div id="viInterim" class="utterance-vi interim"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Popup Pinyin & Nghĩa tiếng Việt -->
-    <div id="dictPopup" class="dict-popup">
-      <div class="dict-top">
-        <div class="dict-word-info">
-          <span id="dictHanzi" class="dict-hanzi"></span>
-          <span id="dictPinyin" class="dict-pinyin"></span>
-          <button class="icon-btn" onclick="speakSelectedWord()" aria-label="Phát âm">🔊 Đọc</button>
-        </div>
-        <button class="icon-btn" onclick="closeDict()">✕</button>
-      </div>
-      <div id="dictMeaning" class="dict-meaning">Đang tra nghĩa...</div>
-    </div>
-
-    <!-- Thanh điều khiển dưới cùng -->
-    <div class="bottom-dock">
-      <div class="quick-input-row">
-        <input
-          id="manualInput"
-          type="text"
-          placeholder="Nhập hoặc dán câu tiếng Trung..."
-          onkeydown="if(event.key==='Enter') submitManualInput()"
-        />
-        <button class="icon-btn" onclick="insertSampleText()">Mẫu</button>
-        <button class="icon-btn" onclick="submitManualInput()">Dịch</button>
-      </div>
-      <button id="micBtn" class="mic-btn" onclick="toggleMicrophone()">
-        🎙️ Bắt đầu nghe & dịch trực tiếp
-      </button>
-    </div>
-
-    <!-- Màn hình Lịch sử -->
-    <div id="historyModal" class="history-modal">
-      <div class="top-bar">
-        <span style="font-size: 15px; font-weight: 700;">Lịch sử hội thoại</span>
-        <div class="top-actions">
-          <button class="icon-btn" onclick="exportHistoryTxt()">Xuất file</button>
-          <button class="icon-btn" style="color: #f87171;" onclick="deleteAllHistory()">Xóa hết</button>
-          <button class="icon-btn" onclick="closeHistory()">Đóng</button>
-        </div>
-      </div>
-      <div class="history-search">
-        <input id="historySearchInput" type="text" placeholder="Tìm theo tiếng Trung hoặc tiếng Việt..." oninput="renderHistoryList()" />
-      </div>
-      <div id="historyList" class="history-list"></div>
-    </div>
-  </div>
-
-  <script>
-    // =========================================================
-    // 1. TÁCH TỪ TIẾNG TRUNG & TRA PINYIN TỨC THÌ 0MS
-    // =========================================================
-    const zhSegmenter = (typeof Intl !== "undefined" && Intl.Segmenter)
-      ? new Intl.Segmenter("zh-CN", { granularity: "word" })
-      : null;
-
-    const dictCache = new Map([
-      ["你好", "Xin chào"],
-      ["谢谢", "Cảm ơn"],
-      ["不客气", "Đừng khách sáo"],
-      ["没关系", "Không sao đâu"],
-      ["性价比", "Tỷ lệ hiệu năng trên giá thành (đáng đồng tiền)"],
-      ["人工智能", "Trí tuệ nhân tạo (AI)"],
-      ["没问题", "Không thành vấn đề"],
-      ["等一下", "Đợi một chút"],
-      ["会议室", "Phòng họp"],
-      ["不好意思", "Xin lỗi / Ngại quá"]
-    ]);
-
-    const STORAGE_KEY = "zh_vi_pwa_history_v1";
-    let historyItems = [];
-    try {
-      historyItems = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    } catch (e) {
-      historyItems = [];
-    }
-
-    let isListening = false;
-    let recognition = null;
-    let wakeLockSentinel = null;
-    let interimTimer = null;
-    let streamTicket = 0;
-    let lastCommittedText = "";
-    let lastCommittedTime = 0;
-    let activeWordNode = null;
-    let selectedHanzi = "";
-
-    updateHistoryCounter();
-
-    function segmentChineseText(text) {
-      if (!zhSegmenter) {
-        return Array.from(text).map(ch => ({
-          text: ch,
-          isWord: /[\u4e00-\u9fa5]/.test(ch)
-        }));
-      }
-      const list = [];
-      for (const seg of zhSegmenter.segment(text)) {
-        list.push({
-          text: seg.segment,
-          isWord: seg.isWordLike && /[\u4e00-\u9fa5]/.test(seg.segment)
-        });
-      }
-      return list;
-    }
-
-    function renderInteractiveChinese(text) {
-      return segmentChineseText(text).map(item => {
-        const safe = escapeHtml(item.text);
-        if (item.isWord) {
-          return `<span class="zh-word" data-word="${safe}">${safe}</span>`;
-        }
-        return `<span>${safe}</span>`;
-      }).join("");
-    }
-
-    // Bắt sự kiện chạm vào từ tiếng Trung trên toàn màn hình (kể cả trong lịch sử)
-    document.addEventListener("click", async (e) => {
-      const wordEl = e.target.closest(".zh-word");
-      if (!wordEl) return;
-
-      e.stopPropagation();
-      const word = wordEl.getAttribute("data-word");
-      if (!word) return;
-
-      if (activeWordNode) activeWordNode.classList.remove("active");
-      activeWordNode = wordEl;
-      activeWordNode.classList.add("active");
-      selectedHanzi = word;
-
-      const popup = document.getElementById("dictPopup");
-      const hanziEl = document.getElementById("dictHanzi");
-      const pinyinEl = document.getElementById("dictPinyin");
-      const meaningEl = document.getElementById("dictMeaning");
-
-      hanziEl.textContent = word;
-      pinyinEl.textContent = getPinyin(word);
-      popup.classList.add("show");
-
-      if (dictCache.has(word)) {
-        meaningEl.textContent = dictCache.get(word);
-        return;
-      }
-
-      meaningEl.textContent = "Đang dịch nghĩa...";
-      const meaning = await translateZhToVi(word);
-      if (selectedHanzi === word) {
-        if (meaning) dictCache.set(word, meaning);
-        meaningEl.textContent = meaning || "Không tìm thấy nghĩa";
-      }
-    });
-
-    function handleOutsideTap(e) {
-      if (!e.target.closest(".zh-word") && !e.target.closest("#dictPopup")) {
-        closeDict();
-      }
-    }
-
-    function getPinyin(hanzi) {
-      try {
-        if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
-          return window.pinyinPro.pinyin(hanzi, { toneType: "symbol" });
-        }
-      } catch (e) {}
-      return "";
-    }
-
-    function closeDict() {
-      document.getElementById("dictPopup").classList.remove("show");
-      if (activeWordNode) {
-        activeWordNode.classList.remove("active");
-        activeWordNode = null;
-      }
-    }
-
-    function speakSelectedWord() {
-      if (!selectedHanzi || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(selectedHanzi);
-      utter.lang = "zh-CN";
-      utter.rate = 0.85;
-      window.speechSynthesis.speak(utter);
-    }
-
-    // =========================================================
-    // 2. DỊCH TRUNG -> VIỆT TỐC ĐỘ CAO (CÓ API DỰ PHÒNG)
-    // =========================================================
-    async function translateZhToVi(text) {
-      const cleaned = text.trim();
-      if (!cleaned) return "";
-      const t0 = performance.now();
-
-      try {
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=vi&dt=t&q=${encodeURIComponent(cleaned)}`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("Primary API error");
-        const data = await res.json();
-        const translated = data[0].map(part => part[0]).join("");
-        const ms = Math.round(performance.now() - t0);
-        document.getElementById("latencyBadge").textContent = `${ms}ms`;
-        return translated;
-      } catch (err) {
-        // Nguồn dự phòng nếu Google Translate bị giới hạn tạm thời
-        try {
-          const backupUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleaned)}&langpair=zh-CN|vi`;
-          const res2 = await fetch(backupUrl);
-          const data2 = await res2.json();
-          return data2?.responseData?.translatedText || "";
-        } catch (e2) {
-          return "[Mất kết nối mạng]";
-        }
-      }
-    }
-
-    // =========================================================
-    // 3. GIỮ MÀN HÌNH IPHONE LUÔN SÁNG KHI ĐANG NGHE (WAKE LOCK)
-    // =========================================================
-    async function enableWakeLock() {
-      if (!("wakeLock" in navigator)) return;
-      try {
-        wakeLockSentinel = await navigator.wakeLock.request("screen");
-        document.getElementById("wakeBadge").classList.add("active");
-        wakeLockSentinel.addEventListener("release", () => {
-          document.getElementById("wakeBadge").classList.remove("active");
-        });
-      } catch (e) {}
-    }
-
-    async function disableWakeLock() {
-      if (wakeLockSentinel) {
-        try { await wakeLockSentinel.release(); } catch (e) {}
-        wakeLockSentinel = null;
-      }
-      document.getElementById("wakeBadge").classList.remove("active");
-    }
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && isListening) {
-        enableWakeLock();
-      }
-    });
-
-    // =========================================================
-    // 4. NHẬN DIỆN GIỌNG NÓI TỐI ƯU CHO SAFARI IOS & CHROME
-    // =========================================================
-    function createSpeechRecognizer() {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        alert("Trình duyệt chưa hỗ trợ nhận diện giọng nói. Trên iPhone, hãy mở bằng Safari iOS 14.5 trở lên.");
-        return null;
-      }
-
-      const rec = new SpeechRec();
-      rec.lang = "zh-CN";
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-
-      rec.onstart = () => {
-        document.getElementById("statusDot").classList.add("listening");
-        document.getElementById("statusText").textContent = "Đang nghe tiếng Trung...";
-      };
-
-      rec.onresult = (event) => {
-        let interimText = "";
-
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const piece = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            commitUtterance(piece);
-          } else {
-            interimText += piece;
-          }
-        }
-
-        const zhInterimEl = document.getElementById("zhInterim");
-        const viInterimEl = document.getElementById("viInterim");
-
-        if (interimText.trim()) {
-          hideEmptyHints();
-          zhInterimEl.innerHTML = renderInteractiveChinese(interimText);
-          scrollPanesToBottom();
-
-          clearTimeout(interimTimer);
-          const currentTicket = ++streamTicket;
-          interimTimer = setTimeout(async () => {
-            const liveVi = await translateZhToVi(interimText);
-            if (currentTicket === streamTicket && zhInterimEl.textContent.trim() !== "") {
-              viInterimEl.textContent = liveVi;
-              scrollPanesToBottom();
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dịch Trực Tiếp Trung - Việt (Live Subtitle & Pinyin)</title>
+    <!-- Tải Tailwind CSS và Font Inter / Noto Sans SC cho hiển thị chữ Hán chuẩn -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        chinese: ['"Noto Sans SC"', 'sans-serif'],
+                    }
+                }
             }
-          }, 320);
-        } else {
-          zhInterimEl.innerHTML = "";
-          viInterimEl.textContent = "";
         }
-      };
-
-      rec.onerror = (event) => {
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          isListening = false;
-          disableWakeLock();
-          updateMicButton();
-          document.getElementById("statusDot").classList.remove("listening");
-          document.getElementById("statusText").textContent = "Bị chặn quyền Micro";
-          alert("Hãy vào Cài đặt > Safari > Micro trên iPhone và chọn Cho phép, sau đó thử lại.");
+    </script>
+    <style>
+        /* Tùy chỉnh thanh cuộn và hiệu ứng mượt mà cho thiết bị di động */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', sans-serif;
         }
-      };
-
-      // Safari iOS tự dừng sau mỗi câu nghỉ -> tự nối lại phiên nghe liên tục
-      rec.onend = () => {
-        const leftover = document.getElementById("zhInterim").textContent.trim();
-        if (leftover) {
-          commitUtterance(leftover);
+        .zh-text {
+            font-family: 'Noto Sans SC', sans-serif;
         }
-
-        if (isListening) {
-          setTimeout(() => {
-            if (!isListening) return;
-            try { rec.start(); } catch (e) {}
-          }, 180);
-        } else {
-          document.getElementById("statusDot").classList.remove("listening");
-          document.getElementById("statusText").textContent = "Đã tạm dừng";
+        /* Hiệu ứng sóng âm thanh */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.15); opacity: 0.2; }
+            100% { transform: scale(0.95); opacity: 0.7; }
         }
-      };
+        .recording-pulse {
+            animation: pulse-ring 1.8s infinite ease-in-out;
+        }
+        /* Tùy chỉnh hiển thị Ruby Pinyin trên đầu chữ Hán */
+        ruby {
+            ruby-align: center;
+            margin: 0 2px;
+        }
+        rt {
+            font-size: 0.65em;
+            color: #38bdf8;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+        .light rt {
+            color: #0284c7;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen transition-colors duration-200 selection:bg-sky-500 selection:text-white">
 
-      return rec;
-    }
+    <!-- Thông báo Toast (Thay thế hoàn toàn alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-md pointer-events-none"></div>
 
-    function toggleMicrophone() {
-      if (window.location.protocol === "file:") {
-        alert("Bạn đang mở trực tiếp file HTML. Hãy đưa lên GitHub Pages (HTTPS) hoặc chạy qua Live Server để iPhone cấp quyền Micro.");
-        return;
-      }
-
-      if (!recognition) {
-        recognition = createSpeechRecognizer();
-        if (!recognition) return;
-      }
-
-      isListening = !isListening;
-      updateMicButton();
-
-      if (isListening) {
-        enableWakeLock();
-        try { recognition.start(); } catch (e) {}
-      } else {
-        disableWakeLock();
-        try { recognition.stop(); } catch (e) {}
-      }
-    }
-
-    function updateMicButton() {
-      const btn = document.getElementById("micBtn");
-      if (isListening) {
-        btn.classList.add("recording");
-        btn.innerHTML = "⏹️ Dừng nghe";
-      } else {
-        btn.classList.remove("recording");
-        btn.innerHTML = "🎙️ Bắt đầu nghe & dịch trực tiếp";
-      }
-    }
-
-    async function commitUtterance(rawZh) {
-      const zhText = rawZh.trim();
-      if (!zhText) return;
-
-      // Chống trùng lặp khi Safari bắn isFinal 2 lần liên tiếp
-      const now = Date.now();
-      if (zhText === lastCommittedText && now - lastCommittedTime < 1500) return;
-      lastCommittedText = zhText;
-      lastCommittedTime = now;
-
-      streamTicket++;
-      clearTimeout(interimTimer);
-      document.getElementById("zhInterim").innerHTML = "";
-      document.getElementById("viInterim").textContent = "";
-      hideEmptyHints();
-
-      const zhList = document.getElementById("zhFinalList");
-      const viList = document.getElementById("viFinalList");
-
-      const zhRow = document.createElement("div");
-      zhRow.className = "utterance-zh";
-      zhRow.innerHTML = renderInteractiveChinese(zhText);
-      zhList.appendChild(zhRow);
-
-      const viRow = document.createElement("div");
-      viRow.className = "utterance-vi";
-      viRow.textContent = "Đang dịch...";
-      viList.appendChild(viRow);
-      scrollPanesToBottom();
-
-      const viText = await translateZhToVi(zhText);
-      viRow.textContent = viText;
-      scrollPanesToBottom();
-
-      // Lưu lịch sử
-      historyItems.unshift({
-        id: now,
-        time: new Date().toLocaleString("vi-VN"),
-        zh: zhText,
-        vi: viText
-      });
-      saveHistoryToStorage();
-    }
-
-    // =========================================================
-    // 5. NHẬP THỦ CÔNG, LỊCH SỬ & XUẤT FILE
-    // =========================================================
-    const samples = [
-      "你好，请问这个项目的具体进度怎么样了？",
-      "这款设备的性价比非常高，而且操作也很简单。",
-      "不好意思，我刚才没听清楚，你能再说一遍吗？",
-      "我们明天上午九点在会议室准时开会讨论吧。"
-    ];
-    let sampleIndex = 0;
-
-    function insertSampleText() {
-      document.getElementById("manualInput").value = samples[sampleIndex % samples.length];
-      sampleIndex++;
-    }
-
-    function submitManualInput() {
-      const input = document.getElementById("manualInput");
-      const val = input.value.trim();
-      if (!val) return;
-      input.value = "";
-      commitUtterance(val);
-    }
-
-    function hideEmptyHints() {
-      const h1 = document.getElementById("zhEmptyHint");
-      const h2 = document.getElementById("viEmptyHint");
-      if (h1) h1.style.display = "none";
-      if (h2) h2.style.display = "none";
-    }
-
-    function scrollPanesToBottom() {
-      const z = document.getElementById("zhScroll");
-      const v = document.getElementById("viScroll");
-      z.scrollTop = z.scrollHeight;
-      v.scrollTop = v.scrollHeight;
-    }
-
-    function clearScreen() {
-      document.getElementById("zhFinalList").innerHTML = "";
-      document.getElementById("viFinalList").innerHTML = "";
-      document.getElementById("zhInterim").innerHTML = "";
-      document.getElementById("viInterim").textContent = "";
-      closeDict();
-    }
-
-    function saveHistoryToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(historyItems));
-      } catch (e) {}
-      updateHistoryCounter();
-    }
-
-    function updateHistoryCounter() {
-      document.getElementById("historyCount").textContent = historyItems.length;
-    }
-
-    function openHistory() {
-      document.getElementById("historySearchInput").value = "";
-      renderHistoryList();
-      document.getElementById("historyModal").classList.add("show");
-    }
-
-    function closeHistory() {
-      document.getElementById("historyModal").classList.remove("show");
-    }
-
-    function renderHistoryList() {
-      const container = document.getElementById("historyList");
-      const keyword = document.getElementById("historySearchInput").value.trim().toLowerCase();
-
-      const filtered = keyword
-        ? historyItems.filter(it => it.zh.toLowerCase().includes(keyword) || it.vi.toLowerCase().includes(keyword))
-        : historyItems;
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="empty-hint" style="text-align:center; margin-top:40px;">Chưa có dữ liệu lịch sử phù hợp.</div>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map(item => `
-        <div class="history-card">
-          <div class="history-card-top">
-            <span>${escapeHtml(item.time)}</span>
-            <button class="icon-btn" style="padding:2px 8px; font-size:11px;" onclick="deleteSingleHistory(${item.id})">Xóa</button>
-          </div>
-          <div class="history-zh">${renderInteractiveChinese(item.zh)}</div>
-          <div class="history-vi">${escapeHtml(item.vi)}</div>
+    <!-- Hộp thoại xác nhận xóa dữ liệu (Custom Modal thay confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 dark:bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2" id="confirm-title">Xác nhận</h3>
+            <p class="text-sm text-slate-300 mb-6" id="confirm-desc">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">Hủy bỏ</button>
+                <button id="confirm-ok" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition">Đồng ý</button>
+            </div>
         </div>
-      `).join("");
-    }
+    </div>
 
-    function deleteSingleHistory(id) {
-      historyItems = historyItems.filter(item => item.id !== id);
-      saveHistoryToStorage();
-      renderHistoryList();
-    }
+    <!-- Thanh điều hướng trên cùng (Header) -->
+    <header class="sticky top-0 z-30 bg-slate-950/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <span class="font-chinese font-bold text-white text-lg">译</span>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">Dịch Trung - Việt</h1>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <span id="status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
+                            <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                            <span id="status-text">Sẵn sàng</span>
+                        </span>
+                        <span id="pip-badge" class="hidden inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            PiP đang bật
+                        </span>
+                    </div>
+                </div>
+            </div>
 
-    function deleteAllHistory() {
-      if (!confirm("Bạn có chắc muốn xóa toàn bộ lịch sử dịch không?")) return;
-      historyItems = [];
-      saveHistoryToStorage();
-      renderHistoryList();
-    }
+            <div class="flex items-center gap-2">
+                <!-- Chọn phương ngữ tiếng Trung -->
+                <select id="dialect-select" aria-label="Chọn tiếng Trung" class="bg-slate-900 border border-slate-700 text-xs sm:text-sm rounded-xl px-2.5 py-2 text-slate-200 focus:outline-none focus:border-sky-500">
+                    <option value="zh-CN">Phổ thông (Giản thể)</option>
+                    <option value="zh-TW">Đài Loan (Phồn thể)</option>
+                    <option value="zh-HK">Quảng Đông (HK)</option>
+                </select>
 
-    async function exportHistoryTxt() {
-      if (historyItems.length === 0) {
-        alert("Chưa có lịch sử để xuất.");
-        return;
-      }
-      const textContent = historyItems
-        .map(it => `[${it.time}]\nTrung: ${it.zh}\nViệt:  ${it.vi}`)
-        .join("\n\n----------------------------------------\n\n");
+                <!-- Nút chuyển Giao diện Sáng/Tối -->
+                <button id="theme-toggle" aria-label="Đổi giao diện" class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition">
+                    <svg id="icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <svg id="icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
 
-      const fileName = `Lich_su_Trung_Viet_${new Date().toISOString().slice(0, 10)}.txt`;
-      const blob = new Blob([textContent], { type: "text/plain;charset=utf-8" });
+    <main class="max-w-3xl mx-auto px-4 py-4 space-y-4 pb-24">
 
-      // Hỗ trợ menu Chia sẻ gốc của iPhone (lưu vào Tệp, gửi Zalo...)
-      if (navigator.canShare) {
-        const file = new File([blob], fileName, { type: "text/plain" });
-        if (navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: "Lịch sử dịch Trung - Việt" });
-            return;
-          } catch (e) {}
+        <!-- Khu vực Điều khiển Âm thanh & Nút chính -->
+        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-4">
+            
+            <!-- Chọn Chế độ Nguồn Thu Âm -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800/80">
+                <button id="mode-mic" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold bg-sky-600 text-white shadow transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+                    <span>Micro (iPhone & PC)</span>
+                </button>
+                <button id="mode-tab" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    <span>Thu âm Tab / Hệ thống</span>
+                </button>
+            </div>
+
+            <!-- Hướng dẫn nhỏ tùy theo chế độ thu -->
+            <div id="mode-guide" class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/80 rounded-xl px-3 py-2 flex items-start gap-2">
+                <svg class="w-4 h-4 text-sky-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span id="mode-guide-text">Trên iPhone: Bật loa ngoài Bilibili vừa phải để Micro thu tiếng rõ nhất, sau đó bấm <strong>Cửa sổ nổi PiP</strong> để xem phụ đề đè lên video.</span>
+            </div>
+
+            <!-- Thanh đo cường độ sóng âm trực tiếp (Web Audio API Visualizer) -->
+            <div class="space-y-1.5">
+                <div class="flex justify-between items-center text-[11px] text-slate-400">
+                    <span>Cường độ âm thanh đầu vào</span>
+                    <span id="audio-db-label">0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                    <div id="audio-level-bar" class="h-full w-0 bg-gradient-to-r from-emerald-500 via-sky-500 to-indigo-500 rounded-full transition-all duration-75"></div>
+                </div>
+            </div>
+
+            <!-- Hàng nút hành động chính: Bắt đầu nghe + Cửa sổ nổi PiP -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="btn-toggle-listen" class="relative py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-sm sm:text-base shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                    <span id="listen-ring" class="hidden absolute inset-0 rounded-xl border-2 border-rose-400 recording-pulse"></span>
+                    <svg id="icon-mic-start" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+                    <svg id="icon-mic-stop" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path></svg>
+                    <span id="btn-listen-text">Bắt đầu nghe & dịch</span>
+                </button>
+
+                <button id="btn-toggle-pip" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                    <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    <span id="btn-pip-text">Cửa sổ nổi PiP</span>
+                </button>
+            </div>
+
+            <!-- Thanh công cụ phụ: Bật/tắt Pinyin trên chữ Hán & Cỡ chữ PiP -->
+            <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" id="toggle-ruby-pinyin" checked class="sr-only peer">
+                    <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-sky-500"></div>
+                    <span class="text-slate-300 font-medium">Hiện Pinyin trên chữ Hán</span>
+                </label>
+
+                <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400">Cỡ chữ PiP:</span>
+                    <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+                        <button data-pip-size="small" class="pip-size-btn px-2 py-1 rounded-md text-slate-400 hover:text-white transition">Nhỏ</button>
+                        <button data-pip-size="medium" class="pip-size-btn px-2 py-1 rounded-md bg-slate-800 text-white font-medium transition">Vừa</button>
+                        <button data-pip-size="large" class="pip-size-btn px-2 py-1 rounded-md text-slate-400 hover:text-white transition">Lớn</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Khung Hiển Thị Phụ Đề Trực Tiếp (Live Subtitle Stage) -->
+        <section class="bg-gradient-to-b from-slate-900 to-slate-900/70 border border-sky-500/30 rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+                    Phụ đề trực tiếp (Chạm từ Hán để tra Pinyin)
+                </span>
+                <button id="btn-speak-live" title="Đọc lại câu tiếng Trung hiện tại" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                </button>
+            </div>
+
+            <!-- Vùng chữ Hán tương tác từng từ -->
+            <div id="live-zh-container" class="zh-text text-xl sm:text-2xl font-medium text-white leading-relaxed min-h-[3.2rem] flex flex-wrap items-end gap-y-2">
+                <span class="text-slate-500 text-base font-sans italic">Đang chờ giọng nói tiếng Trung hoặc nhập câu bên dưới...</span>
+            </div>
+
+            <!-- Phiên âm Pinyin cả câu -->
+            <div id="live-pinyin-container" class="text-xs sm:text-sm text-sky-300/90 mt-2 font-medium min-h-[1.25rem]"></div>
+
+            <!-- Bản dịch tiếng Việt tự nhiên -->
+            <div class="mt-3 pt-3 border-t border-slate-800/80">
+                <div id="live-vi-container" class="text-base sm:text-lg font-semibold text-emerald-400 leading-snug min-h-[1.75rem]">
+                    Bản dịch tiếng Việt sẽ hiển thị tại đây...
+                </div>
+            </div>
+        </section>
+
+        <!-- Thanh Nhập & Dịch Nhanh Văn Bản Thủ Công -->
+        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 shadow-lg">
+            <form id="manual-translate-form" class="flex gap-2">
+                <input type="text" id="manual-zh-input" placeholder="Dán hoặc gõ câu tiếng Trung để dịch & tách từ..." class="zh-text flex-1 bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm sm:text-base text-white placeholder-slate-500 focus:outline-none">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm shrink-0 transition active:scale-95">
+                    Dịch ngay
+                </button>
+            </form>
+        </section>
+
+        <!-- Khu vực Lịch Sử Hội Thoại & Sổ Tay Từ Vựng -->
+        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-4">
+            <!-- Tabs chuyển đổi -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                <div class="flex gap-2">
+                    <button id="tab-history" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-white transition">
+                        Lịch sử hội thoại (<span id="count-history">0</span>)
+                    </button>
+                    <button id="tab-vocab" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition">
+                        Từ vựng đã lưu (<span id="count-vocab">0</span>)
+                    </button>
+                </div>
+
+                <!-- Công cụ Xuất TXT & Xóa -->
+                <div class="flex items-center gap-2">
+                    <button id="btn-export-txt" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition">
+                        <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>Xuất .TXT</span>
+                    </button>
+                    <button id="btn-clear-data" class="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/50 text-rose-300 text-xs font-medium transition">
+                        Xóa tất cả
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh tìm kiếm lọc nội dung -->
+            <div class="relative">
+                <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                <input type="text" id="search-input" placeholder="Tìm kiếm theo chữ Hán, Pinyin hoặc nghĩa tiếng Việt..." class="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-xl pl-9 pr-4 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none">
+            </div>
+
+            <!-- Danh sách Lịch sử -->
+            <div id="list-history" class="space-y-3 max-h-[28rem] overflow-y-auto pr-1"></div>
+
+            <!-- Danh sách Từ vựng đã lưu -->
+            <div id="list-vocab" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[28rem] overflow-y-auto pr-1"></div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Sheet / Modal Tra Cứu Nhanh Từ Vựng Khi Chạm Vào Chữ Hán -->
+    <div id="word-modal" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity">
+        <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl w-full max-w-md p-6 shadow-2xl transform transition-transform">
+            <div class="w-12 h-1.5 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Tra cứu từ vựng</span>
+                    <h2 id="modal-hanzi" class="zh-text text-4xl font-bold text-white mt-1">你好</h2>
+                    <p id="modal-pinyin" class="text-base font-medium text-sky-300 mt-1">nǐ hǎo</p>
+                </div>
+                <button id="close-word-modal" class="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 mb-5">
+                <span class="text-xs text-slate-400 block mb-1">Nghĩa tiếng Việt:</span>
+                <p id="modal-meaning" class="text-lg font-semibold text-emerald-400">Đang tra cứu...</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button id="modal-btn-pronounce" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                    <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                    <span>Phát âm mẫu</span>
+                </button>
+                <button id="modal-btn-save" class="py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
+                    <span id="modal-save-text">Lưu từ vựng</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phần tử ẩn phục vụ tạo luồng Video Picture-in-Picture (PiP) từ Canvas -->
+    <canvas id="pip-canvas" width="800" height="450" class="hidden"></canvas>
+    <video id="pip-video" playsinline muted autoplay class="fixed -top-[9999px] -left-[9999px] w-1 h-1 opacity-0 pointer-events-none"></video>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. TỪ ĐIỂN DỰ PHÒNG HSK CƠ BẢN & BỘ NHỚ ĐỆM (CACHE)
+         * Giúp hiển thị Pinyin & nghĩa tức thì ngay cả khi mạng chậm hoặc offline
+         * ============================================================================
+         */
+        const FALLBACK_DICT = {
+            "你好": { pinyin: "nǐ hǎo", vi: "Xin chào" },
+            "谢谢": { pinyin: "xiè xie", vi: "Cảm ơn" },
+            "不客气": { pinyin: "bú kè qi", vi: "Không có gì / Đừng khách sáo" },
+            "对不起": { pinyin: "duì bu qǐ", vi: "Xin lỗi" },
+            "没关系": { pinyin: "méi guān xi", vi: "Không sao đâu" },
+            "我": { pinyin: "wǒ", vi: "Tôi / Tao / Mình" },
+            "你": { pinyin: "nǐ", vi: "Bạn / Anh / Chị" },
+            "他": { pinyin: "tā", vi: "Anh ấy / Ông ấy" },
+            "她": { pinyin: "tā", vi: "Cô ấy / Bà ấy" },
+            "我们": { pinyin: "wǒ men", vi: "Chúng tôi / Chúng ta" },
+            "是": { pinyin: "shì", vi: "Là / Đúng / Vâng" },
+            "不": { pinyin: "bù", vi: "Không" },
+            "有": { pinyin: "yǒu", vi: "Có" },
+            "没有": { pinyin: "méi yǒu", vi: "Không có / Chưa" },
+            "什么": { pinyin: "shén me", vi: "Cái gì / Gì" },
+            "为什么": { pinyin: "wèi shén me", vi: "Tại sao" },
+            "怎么": { pinyin: "zěn me", vi: "Thế nào / Làm sao" },
+            "现在": { pinyin: "xiàn zài", vi: "Bây giờ / Hiện tại" },
+            "今天": { pinyin: "jīn tiān", vi: "Hôm nay" },
+            "明天": { pinyin: "míng tiān", vi: "Ngày mai" },
+            "昨天": { pinyin: "zuó tiān", vi: "Hôm qua" },
+            "喜欢": { pinyin: "xǐ huan", vi: "Thích" },
+            "知道": { pinyin: "zhī dào", vi: "Biết" },
+            "觉得": { pinyin: "jué de", vi: "Cảm thấy / Cho rằng" },
+            "可以": { pinyin: "kě yǐ", vi: "Có thể / Được" },
+            "真的": { pinyin: "zhēn de", vi: "Thật sự / Thật sao" },
+            "视频": { pinyin: "shì pín", vi: "Video" },
+            "大家": { pinyin: "dà jiā", vi: "Mọi người" },
+            "欢迎": { pinyin: "huān yíng", vi: "Hoan nghênh / Chào mừng" },
+            "关注": { pinyin: "guān zhù", vi: "Theo dõi / Quan tâm" },
+            "点赞": { pinyin: "diǎn zàn", vi: "Thả tim / Nhấn thích" },
+            "性价比": { pinyin: "xìng jià bǐ", vi: "Tỷ lệ hiệu năng trên giá thành (đáng tiền)" },
+            "人工智能": { pinyin: "rén gōng zhì néng", vi: "Trí tuệ nhân tạo (AI)" }
+        };
+
+        // Bộ nhớ đệm kết quả dịch để tránh gọi API lặp lại
+        const translationCache = new Map();
+
+        /**
+         * ============================================================================
+         * 2. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG (STATE) & LOCALSTORAGE
+         * ============================================================================
+         */
+        const STORAGE_KEYS = {
+            HISTORY: 'zhvi_live_history_v1',
+            VOCAB: 'zhvi_live_vocab_v1',
+            THEME: 'zhvi_live_theme_v1',
+            RUBY: 'zhvi_live_ruby_v1',
+            PIP_SIZE: 'zhvi_live_pip_size_v1'
+        };
+
+        const state = {
+            isListening: false,
+            audioMode: 'mic', // 'mic' | 'tab'
+            dialect: 'zh-CN',
+            showRubyPinyin: localStorage.getItem(STORAGE_KEYS.RUBY) !== 'false',
+            pipFontSize: localStorage.getItem(STORAGE_KEYS.PIP_SIZE) || 'medium',
+            isPipActive: false,
+            activeTab: 'history', // 'history' | 'vocab'
+            searchQuery: '',
+            currentZh: '',
+            currentPinyin: '',
+            currentVi: '',
+            history: [],
+            vocab: [],
+            selectedWord: null
+        };
+
+        // Nạp dữ liệu từ localStorage an toàn
+        try {
+            state.history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY)) || [];
+            state.vocab = JSON.parse(localStorage.getItem(STORAGE_KEYS.VOCAB)) || [];
+        } catch (e) {
+            state.history = [];
+            state.vocab = [];
         }
-      }
 
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = fileName;
-      link.click();
-    }
+        function saveHistoryToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history.slice(0, 300)));
+            } catch (e) {
+                console.warn('Không thể lưu lịch sử vào localStorage:', e);
+            }
+        }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, ch => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      })[ch]);
-    }
-  </script>
+        function saveVocabToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.VOCAB, JSON.stringify(state.vocab));
+            } catch (e) {
+                console.warn('Không thể lưu từ vựng vào localStorage:', e);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3. HỆ THỐNG THÔNG BÁO TOAST & XÁC NHẬN TÙY CHỈNH (KHÔNG DÙNG ALERT/CONFIRM)
+         * ============================================================================
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 border-slate-700 text-slate-100',
+                success: 'bg-emerald-950/95 border-emerald-700 text-emerald-200',
+                warning: 'bg-amber-950/95 border-amber-700 text-amber-200',
+                error: 'bg-rose-950/95 border-rose-700 text-rose-200'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function showConfirm(title, desc, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('confirm-cancel').onclick = cleanup;
+            document.getElementById('confirm-ok').onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 4. DỊCH THUẬT TRUNG - VIỆT & TRÍCH XUẤT PINYIN (GOOGLE TRANSLATE + MYMEMORY)
+         * ============================================================================
+         */
+        async function translateChineseToVietnamese(text, sourceLang = 'zh-CN') {
+            const cleanText = text.trim();
+            if (!cleanText) return { vi: '', pinyin: '' };
+
+            const cacheKey = `${sourceLang}:${cleanText}`;
+            if (translationCache.has(cacheKey)) {
+                return translationCache.get(cacheKey);
+            }
+
+            // Kiểm tra nhanh từ điển nội bộ nếu là từ đơn ngắn
+            if (FALLBACK_DICT[cleanText]) {
+                const res = {
+                    vi: FALLBACK_DICT[cleanText].vi,
+                    pinyin: FALLBACK_DICT[cleanText].pinyin
+                };
+                translationCache.set(cacheKey, res);
+                return res;
+            }
+
+            // Nguồn chính: Google Translate Public GTX Endpoint (trả về cả nghĩa Việt & Pinyin chuẩn)
+            try {
+                const sl = sourceLang === 'zh-TW' ? 'zh-TW' : 'zh-CN';
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=vi&dt=t&dt=rm&q=${encodeURIComponent(cleanText)}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Google API HTTP Error');
+                const data = await response.json();
+
+                let viText = '';
+                let pinyinText = '';
+
+                if (Array.isArray(data) && Array.isArray(data[0])) {
+                    data[0].forEach(segment => {
+                        if (segment[0]) viText += segment[0];
+                        // Phần tử cuối cùng của mảng con chứa phiên âm Latinh (Pinyin)
+                        if (segment[3]) pinyinText += segment[3] + ' ';
+                    });
+                }
+
+                if (viText.trim()) {
+                    const result = {
+                        vi: viText.trim(),
+                        pinyin: pinyinText.trim()
+                    };
+                    translationCache.set(cacheKey, result);
+                    return result;
+                }
+            } catch (err) {
+                console.warn('Chuyển sang API dự phòng MyMemory:', err);
+            }
+
+            // Nguồn dự phòng: MyMemory Translation API
+            try {
+                const langPair = sourceLang === 'zh-TW' ? 'zh-TW|vi' : 'zh-CN|vi';
+                const fallbackUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleanText)}&langpair=${langPair}`;
+                const res = await fetch(fallbackUrl);
+                const data = await res.json();
+                if (data && data.responseData && data.responseData.translatedText) {
+                    const result = {
+                        vi: data.responseData.translatedText.trim(),
+                        pinyin: ''
+                    };
+                    translationCache.set(cacheKey, result);
+                    return result;
+                }
+            } catch (fallbackErr) {
+                console.error('Lỗi dịch thuật:', fallbackErr);
+            }
+
+            return { vi: '(Không thể kết nối máy chủ dịch)', pinyin: '' };
+        }
+
+        /**
+         * ============================================================================
+         * 5. TÁCH TỪ TIẾNG TRUNG (INTL.SEGMENTER) & HIỂN THỊ RUBY PINYIN TƯƠNG TÁC
+         * ============================================================================
+         */
+        const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter
+            ? new Intl.Segmenter('zh-CN', { granularity: 'word' })
+            : null;
+
+        function segmentChineseText(text) {
+            if (!text) return [];
+            if (segmenter) {
+                return Array.from(segmenter.segment(text)).map(seg => ({
+                    text: seg.segment,
+                    isWordLike: seg.isWordLike
+                }));
+            }
+            // Dự phòng nếu trình duyệt quá cũ không có Intl.Segmenter
+            return Array.from(text).map(char => ({
+                text: char,
+                isWordLike: /[\u4e00-\u9fa5]/.test(char)
+            }));
+        }
+
+        // Khớp gần đúng âm tiết Pinyin cho từng từ đã tách để hiển thị trên đầu chữ Hán
+        function alignPinyinWithTokens(tokens, fullPinyin) {
+            if (!fullPinyin) return tokens.map(() => '');
+            const syllables = fullPinyin.trim().split(/\s+/);
+            let syllableIdx = 0;
+
+            return tokens.map(token => {
+                if (!token.isWordLike || !/[\u4e00-\u9fa5]/.test(token.text)) {
+                    return '';
+                }
+                const charCount = Array.from(token.text).length;
+                if (syllableIdx < syllables.length) {
+                    const slice = syllables.slice(syllableIdx, syllableIdx + charCount);
+                    syllableIdx += charCount;
+                    return slice.join(' ');
+                }
+                return '';
+            });
+        }
+
+        function renderInteractiveChinese(container, zhText, fullPinyin = '') {
+            container.innerHTML = '';
+            if (!zhText || !zhText.trim()) {
+                container.innerHTML = '<span class="text-slate-500 text-base font-sans italic">Đang chờ giọng nói tiếng Trung hoặc nhập câu bên dưới...</span>';
+                return;
+            }
+
+            const tokens = segmentChineseText(zhText);
+            const tokenPinyins = alignPinyinWithTokens(tokens, fullPinyin);
+
+            tokens.forEach((token, idx) => {
+                const isChineseWord = token.isWordLike && /[\u4e00-\u9fa5]/.test(token.text);
+
+                if (!isChineseWord) {
+                    const span = document.createElement('span');
+                    span.textContent = token.text;
+                    span.className = 'text-slate-400';
+                    container.appendChild(span);
+                    return;
+                }
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'inline-flex flex-col items-center px-1 py-0.5 mx-0.5 rounded-lg hover:bg-sky-500/20 active:bg-sky-500/30 border border-transparent hover:border-sky-500/40 transition cursor-pointer focus:outline-none';
+                btn.title = `Chạm để tra từ: ${token.text}`;
+
+                const wordPinyin = (FALLBACK_DICT[token.text] && FALLBACK_DICT[token.text].pinyin) || tokenPinyins[idx] || '';
+
+                if (state.showRubyPinyin && wordPinyin) {
+                    btn.innerHTML = `<ruby>${escapeHtml(token.text)}<rt>${escapeHtml(wordPinyin)}</rt></ruby>`;
+                } else {
+                    btn.textContent = token.text;
+                }
+
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openWordLookupModal(token.text, wordPinyin);
+                });
+
+                container.appendChild(btn);
+            });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /**
+         * ============================================================================
+         * 6. HỘP THOẠI TRA CỨU TỪ VỰNG & PHÁT ÂM MẪU (SPEECH SYNTHESIS)
+         * ============================================================================
+         */
+        async function openWordLookupModal(hanzi, hintPinyin = '') {
+            const modal = document.getElementById('word-modal');
+            const hanziEl = document.getElementById('modal-hanzi');
+            const pinyinEl = document.getElementById('modal-pinyin');
+            const meaningEl = document.getElementById('modal-meaning');
+            const saveTextEl = document.getElementById('modal-save-text');
+
+            hanziEl.textContent = hanzi;
+            pinyinEl.textContent = hintPinyin || 'Đang lấy phiên âm...';
+            meaningEl.textContent = 'Đang dịch nghĩa...';
+
+            const isAlreadySaved = state.vocab.some(v => v.zh === hanzi);
+            saveTextEl.textContent = isAlreadySaved ? 'Đã lưu từ này' : 'Lưu từ vựng';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // Tra cứu chi tiết nghĩa & Pinyin chuẩn của từ đơn
+            const result = await translateChineseToVietnamese(hanzi, state.dialect);
+            const finalPinyin = (FALLBACK_DICT[hanzi] && FALLBACK_DICT[hanzi].pinyin) || result.pinyin || hintPinyin || '(Chưa có Pinyin)';
+            const finalVi = (FALLBACK_DICT[hanzi] && FALLBACK_DICT[hanzi].vi) || result.vi;
+
+            pinyinEl.textContent = finalPinyin;
+            meaningEl.textContent = finalVi;
+
+            state.selectedWord = {
+                zh: hanzi,
+                pinyin: finalPinyin,
+                vi: finalVi
+            };
+        }
+
+        function speakChinese(text) {
+            if (!text || !('speechSynthesis' in window)) {
+                showToast('Trình duyệt không hỗ trợ đọc giọng nói', 'warning');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = state.dialect;
+            utterance.rate = 0.92;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        document.getElementById('close-word-modal').addEventListener('click', () => {
+            document.getElementById('word-modal').classList.add('hidden');
+            document.getElementById('word-modal').classList.remove('flex');
+        });
+
+        document.getElementById('word-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'word-modal') {
+                document.getElementById('word-modal').classList.add('hidden');
+                document.getElementById('word-modal').classList.remove('flex');
+            }
+        });
+
+        document.getElementById('modal-btn-pronounce').addEventListener('click', () => {
+            if (state.selectedWord) {
+                speakChinese(state.selectedWord.zh);
+            }
+        });
+
+        document.getElementById('modal-btn-save').addEventListener('click', () => {
+            if (!state.selectedWord) return;
+            const exists = state.vocab.some(v => v.zh === state.selectedWord.zh);
+            if (exists) {
+                showToast('Từ này đã có trong sổ tay từ vựng!', 'info');
+                return;
+            }
+            state.vocab.unshift({
+                id: Date.now(),
+                ...state.selectedWord,
+                createdAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+            });
+            saveVocabToStorage();
+            renderLists();
+            document.getElementById('modal-save-text').textContent = 'Đã lưu từ này';
+            showToast(`Đã lưu từ "${state.selectedWord.zh}" vào sổ tay`, 'success');
+        });
+
+        /**
+         * ============================================================================
+         * 7. CỬA SỔ NỔI PICTURE-IN-PICTURE (CANVAS -> VIDEO STREAM) CHO SAFARI & PC
+         * ============================================================================
+         */
+        const pipCanvas = document.getElementById('pip-canvas');
+        const pipCtx = pipCanvas.getContext('2d');
+        const pipVideo = document.getElementById('pip-video');
+        let pipRenderInterval = null;
+
+        // Hàm tự động xuống dòng văn bản trên Canvas
+        function wrapCanvasText(ctx, text, maxWidth) {
+            if (!text) return [];
+            // Nếu là tiếng Trung không có dấu cách, ngắt theo từng ký tự
+            const hasSpaces = /\s/.test(text);
+            const units = hasSpaces ? text.split(' ') : Array.from(text);
+            const lines = [];
+            let currentLine = '';
+
+            for (let i = 0; i < units.length; i++) {
+                const separator = hasSpaces && currentLine ? ' ' : '';
+                const testLine = currentLine + separator + units[i];
+                const metrics = ctx.measureText(testLine);
+                if (metrics.width > maxWidth && currentLine !== '') {
+                    lines.push(currentLine);
+                    currentLine = units[i];
+                } else {
+                    currentLine = testLine;
+                }
+            }
+            if (currentLine) lines.push(currentLine);
+            return lines;
+        }
+
+        function drawPipFrame() {
+            const w = pipCanvas.width;
+            const h = pipCanvas.height;
+
+            // Nền tối độ tương phản cao giúp dễ đọc khi đè lên video Bilibili
+            pipCtx.fillStyle = '#090d16';
+            pipCtx.fillRect(0, 0, w, h);
+
+            // Viền tinh tế
+            pipCtx.strokeStyle = '#1e293b';
+            pipCtx.lineWidth = 4;
+            pipCtx.strokeRect(2, 2, w - 4, h - 4);
+
+            // Thanh tiêu đề nhỏ phía trên
+            pipCtx.fillStyle = '#38bdf8';
+            pipCtx.font = '600 18px Inter, sans-serif';
+            pipCtx.fillText('● DỊCH TRỰC TIẾP TRUNG - VIỆT', 28, 36);
+
+            // Cấu hình cỡ chữ theo lựa chọn của người dùng
+            const sizeMap = {
+                small: { zh: 28, py: 20, vi: 30, lineH: 38 },
+                medium: { zh: 34, py: 22, vi: 36, lineH: 46 },
+                large: { zh: 42, py: 25, vi: 44, lineH: 54 }
+            };
+            const sz = sizeMap[state.pipFontSize] || sizeMap.medium;
+            const maxW = w - 56;
+            let cursorY = 85;
+
+            const zhDisplay = state.currentZh || 'Đang chờ âm thanh tiếng Trung...';
+            const pyDisplay = state.currentPinyin || '';
+            const viDisplay = state.currentVi || 'Phụ đề tiếng Việt sẽ hiện ở đây';
+
+            // 1. Vẽ chữ Hán (tối đa 2 dòng)
+            pipCtx.fillStyle = state.currentZh ? '#ffffff' : '#64748b';
+            pipCtx.font = `700 ${sz.zh}px "Noto Sans SC", sans-serif`;
+            const zhLines = wrapCanvasText(pipCtx, zhDisplay, maxW).slice(-2);
+            zhLines.forEach(line => {
+                pipCtx.fillText(line, 28, cursorY);
+                cursorY += sz.lineH;
+            });
+
+            // 2. Vẽ phiên âm Pinyin (tối đa 2 dòng)
+            if (pyDisplay) {
+                cursorY += 4;
+                pipCtx.fillStyle = '#7dd3fc';
+                pipCtx.font = `500 ${sz.py}px Inter, sans-serif`;
+                const pyLines = wrapCanvasText(pipCtx, pyDisplay, maxW).slice(-2);
+                pyLines.forEach(line => {
+                    pipCtx.fillText(line, 28, cursorY);
+                    cursorY += (sz.py + 10);
+                });
+            }
+
+            // Đường kẻ phân cách
+            cursorY += 8;
+            pipCtx.strokeStyle = '#334155';
+            pipCtx.lineWidth = 2;
+            pipCtx.beginPath();
+            pipCtx.moveTo(28, cursorY);
+            pipCtx.lineTo(w - 28, cursorY);
+            pipCtx.stroke();
+            cursorY += sz.lineH;
+
+            // 3. Vẽ bản dịch tiếng Việt nổi bật màu xanh ngọc (tối đa 3 dòng)
+            pipCtx.fillStyle = state.currentVi ? '#34d399' : '#475569';
+            pipCtx.font = `700 ${sz.vi}px Inter, sans-serif`;
+            const viLines = wrapCanvasText(pipCtx, viDisplay, maxW).slice(-3);
+            viLines.forEach(line => {
+                pipCtx.fillText(line, 28, cursorY);
+                cursorY += sz.lineH;
+            });
+        }
+
+        async function togglePictureInPicture() {
+            try {
+                // Nếu đang bật PiP thì tắt đi
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                    return;
+                }
+                if (pipVideo.webkitPresentationMode === 'picture-in-picture') {
+                    pipVideo.webkitSetPresentationMode('inline');
+                    return;
+                }
+
+                // Khởi tạo luồng video từ Canvas nếu chưa có
+                if (!pipVideo.srcObject) {
+                    drawPipFrame();
+                    const stream = pipCanvas.captureStream(15);
+                    pipVideo.srcObject = stream;
+                }
+
+                if (!pipRenderInterval) {
+                    pipRenderInterval = setInterval(drawPipFrame, 120);
+                }
+
+                await pipVideo.play();
+
+                // Ưu tiên API chuẩn cho Chrome/Edge Desktop, sau đó tới API riêng của iOS Safari
+                if (typeof pipVideo.requestPictureInPicture === 'function') {
+                    await pipVideo.requestPictureInPicture();
+                    updatePipUI(true);
+                } else if (typeof pipVideo.webkitSetPresentationMode === 'function') {
+                    pipVideo.webkitSetPresentationMode('picture-in-picture');
+                    updatePipUI(true);
+                } else {
+                    showToast('Trình duyệt này chưa hỗ trợ cửa sổ nổi PiP', 'warning');
+                }
+            } catch (err) {
+                console.error('Lỗi kích hoạt PiP:', err);
+                showToast('Hãy chạm vào màn hình hoặc bật nghe trước khi mở PiP', 'warning');
+            }
+        }
+
+        function updatePipUI(active) {
+            state.isPipActive = active;
+            const badge = document.getElementById('pip-badge');
+            const btnText = document.getElementById('btn-pip-text');
+            if (active) {
+                badge.classList.remove('hidden');
+                btnText.textContent = 'Tắt cửa sổ PiP';
+            } else {
+                badge.classList.add('hidden');
+                btnText.textContent = 'Cửa sổ nổi PiP';
+            }
+        }
+
+        pipVideo.addEventListener('enterpictureinpicture', () => updatePipUI(true));
+        pipVideo.addEventListener('leavepictureinpicture', () => updatePipUI(false));
+        pipVideo.addEventListener('webkitpresentationmodechanged', () => {
+            updatePipUI(pipVideo.webkitPresentationMode === 'picture-in-picture');
+        });
+
+        document.getElementById('btn-toggle-pip').addEventListener('click', togglePictureInPicture);
+
+        // Chỉnh cỡ chữ PiP
+        document.querySelectorAll('.pip-size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.pipFontSize = btn.dataset.pipSize;
+                localStorage.setItem(STORAGE_KEYS.PIP_SIZE, state.pipFontSize);
+                updatePipSizeButtons();
+                drawPipFrame();
+            });
+        });
+
+        function updatePipSizeButtons() {
+            document.querySelectorAll('.pip-size-btn').forEach(btn => {
+                if (btn.dataset.pipSize === state.pipFontSize) {
+                    btn.className = 'pip-size-btn px-2 py-1 rounded-md bg-slate-800 text-white font-medium transition';
+                } else {
+                    btn.className = 'pip-size-btn px-2 py-1 rounded-md text-slate-400 hover:text-white transition';
+                }
+            });
+        }
+        updatePipSizeButtons();
+
+        /**
+         * ============================================================================
+         * 8. NHẬN DIỆN GIỌNG NÓI LIÊN TỤC (WEB SPEECH API) & ĐO SÓNG ÂM (WEB AUDIO API)
+         * ============================================================================
+         */
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let audioContext = null;
+        let mediaStream = null;
+        let analyserFrameId = null;
+        let interimTranslateTimer = null;
+
+        async function startAudioVisualizer() {
+            try {
+                if (state.audioMode === 'tab') {
+                    // Thu âm tab trình duyệt / hệ thống trên máy tính
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                        showToast('Thiết bị di động không hỗ trợ thu âm Tab, hãy dùng chế độ Micro', 'warning');
+                        setAudioMode('mic');
+                        return startAudioVisualizer();
+                    }
+                    mediaStream = await navigator.mediaDevices.getDisplayMedia({
+                        video: true,
+                        audio: true
+                    });
+                    // Tắt track hình ảnh để tiết kiệm pin, chỉ giữ luồng âm thanh
+                    mediaStream.getVideoTracks().forEach(t => t.stop());
+                    if (mediaStream.getAudioTracks().length === 0) {
+                        showToast('Bạn chưa tích chọn "Chia sẻ âm thanh tab" trong hộp thoại!', 'warning');
+                    }
+                } else {
+                    // Thu âm qua Micro trên iPhone & Máy tính
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: true
+                        }
+                    });
+                }
+
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                audioContext = new AudioCtx();
+                const source = audioContext.createMediaStreamSource(mediaStream);
+                const analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                const levelBar = document.getElementById('audio-level-bar');
+                const dbLabel = document.getElementById('audio-db-label');
+
+                const updateLevel = () => {
+                    if (!state.isListening) return;
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) {
+                        sum += dataArray[i];
+                    }
+                    const avg = sum / dataArray.length;
+                    const percent = Math.min(100, Math.round((avg / 110) * 100));
+                    levelBar.style.width = `${percent}%`;
+                    dbLabel.textContent = `${percent}%`;
+                    analyserFrameId = requestAnimationFrame(updateLevel);
+                };
+                updateLevel();
+            } catch (err) {
+                console.warn('Không khởi tạo được thanh đo sóng âm:', err);
+                showToast('Vui lòng cấp quyền Micro trong Cài đặt Safari / trình duyệt', 'error');
+            }
+        }
+
+        function stopAudioVisualizer() {
+            if (analyserFrameId) cancelAnimationFrame(analyserFrameId);
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(t => t.stop());
+                mediaStream = null;
+            }
+            if (audioContext && audioContext.state !== 'closed') {
+                audioContext.close().catch(() => {});
+                audioContext = null;
+            }
+            document.getElementById('audio-level-bar').style.width = '0%';
+            document.getElementById('audio-db-label').textContent = '0%';
+        }
+
+        function initSpeechRecognition() {
+            if (!SpeechRecognition) {
+                showToast('Trình duyệt không hỗ trợ nhận diện giọng nói. Hãy dùng Safari (iOS) hoặc Chrome/Edge.', 'error');
+                return null;
+            }
+
+            const rec = new SpeechRecognition();
+            rec.lang = state.dialect;
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
+
+            rec.onstart = () => {
+                updateListeningStatus(true);
+            };
+
+            rec.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                // Xử lý câu nói tạm thời (Live Interim) để phụ đề nhảy ngay lập tức
+                if (interimTranscript.trim()) {
+                    state.currentZh = interimTranscript.trim();
+                    renderInteractiveChinese(document.getElementById('live-zh-container'), state.currentZh, '');
+                    drawPipFrame();
+
+                    clearTimeout(interimTranslateTimer);
+                    interimTranslateTimer = setTimeout(async () => {
+                        const { vi, pinyin } = await translateChineseToVietnamese(state.currentZh, state.dialect);
+                        state.currentVi = vi;
+                        state.currentPinyin = pinyin;
+                        document.getElementById('live-pinyin-container').textContent = pinyin;
+                        document.getElementById('live-vi-container').textContent = vi;
+                        renderInteractiveChinese(document.getElementById('live-zh-container'), state.currentZh, pinyin);
+                        drawPipFrame();
+                    }, 450);
+                }
+
+                // Xử lý câu nói hoàn chỉnh (Final) và lưu vào Lịch sử
+                if (finalTranscript.trim()) {
+                    clearTimeout(interimTranslateTimer);
+                    processFinalSentence(finalTranscript.trim());
+                }
+            };
+
+            rec.onerror = (event) => {
+                console.warn('SpeechRecognition error:', event.error);
+                if (event.error === 'not-allowed') {
+                    showToast('Quyền Micro bị từ chối. Hãy bật Micro cho trang web trong Cài đặt!', 'error');
+                    stopListening();
+                }
+            };
+
+            // Tự động khởi động lại liền mạch khi kết thúc một nhịp câu hoặc im lặng tạm thời
+            rec.onend = () => {
+                if (state.isListening) {
+                    setTimeout(() => {
+                        if (state.isListening) {
+                            try {
+                                rec.lang = state.dialect;
+                                rec.start();
+                            } catch (e) {}
+                        }
+                    }, 150);
+                } else {
+                    updateListeningStatus(false);
+                }
+            };
+
+            return rec;
+        }
+
+        async function processFinalSentence(zhSentence) {
+            state.currentZh = zhSentence;
+            renderInteractiveChinese(document.getElementById('live-zh-container'), zhSentence, '');
+            drawPipFrame();
+
+            const { vi, pinyin } = await translateChineseToVietnamese(zhSentence, state.dialect);
+            state.currentVi = vi;
+            state.currentPinyin = pinyin;
+
+            document.getElementById('live-pinyin-container').textContent = pinyin;
+            document.getElementById('live-vi-container').textContent = vi;
+            renderInteractiveChinese(document.getElementById('live-zh-container'), zhSentence, pinyin);
+            drawPipFrame();
+
+            // Lưu vào đầu danh sách lịch sử
+            const record = {
+                id: Date.now(),
+                time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                zh: zhSentence,
+                pinyin: pinyin,
+                vi: vi
+            };
+            state.history.unshift(record);
+            saveHistoryToStorage();
+            renderLists();
+        }
+
+        async function startListening() {
+            if (state.isListening) return;
+            state.isListening = true;
+            updateListeningStatus(true);
+
+            // Khởi tạo video PiP ngầm sẵn sàng để người dùng bấm mở bất cứ lúc nào
+            if (!pipVideo.srcObject) {
+                drawPipFrame();
+                pipVideo.srcObject = pipCanvas.captureStream(15);
+            }
+
+            await startAudioVisualizer();
+
+            if (!recognition) {
+                recognition = initSpeechRecognition();
+            }
+            if (recognition) {
+                recognition.lang = state.dialect;
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.warn('Recognition start:', e);
+                }
+            }
+        }
+
+        function stopListening() {
+            state.isListening = false;
+            updateListeningStatus(false);
+            stopAudioVisualizer();
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (e) {}
+            }
+        }
+
+        function updateListeningStatus(listening) {
+            const btn = document.getElementById('btn-toggle-listen');
+            const btnText = document.getElementById('btn-listen-text');
+            const ring = document.getElementById('listen-ring');
+            const iconStart = document.getElementById('icon-mic-start');
+            const iconStop = document.getElementById('icon-mic-stop');
+            const badge = document.getElementById('status-badge');
+            const dot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+
+            if (listening) {
+                btn.className = 'relative py-3.5 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-semibold text-sm sm:text-base shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]';
+                btnText.textContent = 'Dừng nghe';
+                ring.classList.remove('hidden');
+                iconStart.classList.add('hidden');
+                iconStop.classList.remove('hidden');
+
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping';
+                statusText.textContent = 'Đang nghe...';
+            } else {
+                btn.className = 'relative py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-sm sm:text-base shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]';
+                btnText.textContent = 'Bắt đầu nghe & dịch';
+                ring.classList.add('hidden');
+                iconStart.classList.remove('hidden');
+                iconStop.classList.add('hidden');
+
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+                statusText.textContent = 'Tạm dừng';
+            }
+        }
+
+        document.getElementById('btn-toggle-listen').addEventListener('click', () => {
+            if (state.isListening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        });
+
+        /**
+         * ============================================================================
+         * 9. CHUYỂN CHẾ ĐỘ THU ÂM, PHƯƠNG NGỮ, DỊCH THỦ CÔNG & CÁC TIỆN ÍCH UI
+         * ============================================================================
+         */
+        function setAudioMode(mode) {
+            state.audioMode = mode;
+            const btnMic = document.getElementById('mode-mic');
+            const btnTab = document.getElementById('mode-tab');
+            const guideText = document.getElementById('mode-guide-text');
+
+            if (mode === 'mic') {
+                btnMic.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold bg-sky-600 text-white shadow transition flex items-center justify-center gap-1.5';
+                btnTab.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5';
+                guideText.innerHTML = 'Trên iPhone: Bật loa ngoài Bilibili vừa phải để Micro thu tiếng rõ nhất, sau đó bấm <strong>Cửa sổ nổi PiP</strong> để xem phụ đề đè lên video.';
+            } else {
+                btnTab.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold bg-sky-600 text-white shadow transition flex items-center justify-center gap-1.5';
+                btnMic.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5';
+                guideText.innerHTML = 'Trên Máy tính (Chrome/Edge): Chọn tab đang phát Bilibili và nhớ tích <strong>"Chia sẻ âm thanh tab"</strong>. Trên iPhone vui lòng dùng chế độ Micro.';
+            }
+
+            if (state.isListening) {
+                stopListening();
+                setTimeout(startListening, 250);
+            }
+        }
+
+        document.getElementById('mode-mic').addEventListener('click', () => setAudioMode('mic'));
+        document.getElementById('mode-tab').addEventListener('click', () => setAudioMode('tab'));
+
+        document.getElementById('dialect-select').addEventListener('change', (e) => {
+            state.dialect = e.target.value;
+            if (state.isListening && recognition) {
+                recognition.stop(); // Sẽ tự động khởi động lại với phương ngữ mới trong sự kiện onend
+            }
+            showToast(`Đã chuyển sang tiếng Trung (${e.target.options[e.target.selectedIndex].text})`, 'info');
+        });
+
+        // Công tắc bật/tắt Pinyin trên chữ Hán
+        const rubyToggle = document.getElementById('toggle-ruby-pinyin');
+        rubyToggle.checked = state.showRubyPinyin;
+        rubyToggle.addEventListener('change', (e) => {
+            state.showRubyPinyin = e.target.checked;
+            localStorage.setItem(STORAGE_KEYS.RUBY, state.showRubyPinyin);
+            renderInteractiveChinese(document.getElementById('live-zh-container'), state.currentZh, state.currentPinyin);
+            renderLists();
+        });
+
+        // Đọc lại câu hiện tại trên khung Live
+        document.getElementById('btn-speak-live').addEventListener('click', () => {
+            if (state.currentZh) {
+                speakChinese(state.currentZh);
+            } else {
+                showToast('Chưa có câu tiếng Trung nào để đọc', 'info');
+            }
+        });
+
+        // Dịch thủ công qua thanh nhập liệu
+        document.getElementById('manual-translate-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('manual-zh-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            await processFinalSentence(text);
+        });
+
+        /**
+         * ============================================================================
+         * 10. HIỂN THỊ DANH SÁCH LỊCH SỬ, TỪ VỰNG, TÌM KIẾM, SAO CHÉP & XUẤT TXT
+         * ============================================================================
+         */
+        function copyToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép vào bộ nhớ tạm', 'success');
+            } catch (err) {
+                showToast('Không thể sao chép văn bản', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function renderLists() {
+            const q = state.searchQuery.toLowerCase();
+            const filteredHistory = state.history.filter(item =>
+                item.zh.toLowerCase().includes(q) ||
+                (item.pinyin && item.pinyin.toLowerCase().includes(q)) ||
+                item.vi.toLowerCase().includes(q)
+            );
+            const filteredVocab = state.vocab.filter(item =>
+                item.zh.toLowerCase().includes(q) ||
+                (item.pinyin && item.pinyin.toLowerCase().includes(q)) ||
+                item.vi.toLowerCase().includes(q)
+            );
+
+            document.getElementById('count-history').textContent = state.history.length;
+            document.getElementById('count-vocab').textContent = state.vocab.length;
+
+            // Render Lịch sử hội thoại
+            const historyContainer = document.getElementById('list-history');
+            historyContainer.innerHTML = '';
+
+            if (filteredHistory.length === 0) {
+                historyContainer.innerHTML = `<div class="text-center py-8 text-xs sm:text-sm text-slate-500">Chưa có lịch sử hội thoại nào phù hợp.</div>`;
+            } else {
+                filteredHistory.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-950/80 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3.5 transition space-y-1.5';
+
+                    const topBar = document.createElement('div');
+                    topBar.className = 'flex items-center justify-between text-[11px] text-slate-500';
+                    topBar.innerHTML = `<span>${item.time}</span>`;
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex items-center gap-1.5';
+
+                    const speakBtn = document.createElement('button');
+                    speakBtn.className = 'p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-sky-400 transition';
+                    speakBtn.title = 'Đọc tiếng Trung';
+                    speakBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>`;
+                    speakBtn.onclick = () => speakChinese(item.zh);
+
+                    const copyBtn = document.createElement('button');
+                    copyBtn.className = 'p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition';
+                    copyBtn.title = 'Sao chép';
+                    copyBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>`;
+                    copyBtn.onclick = () => copyToClipboard(`${item.zh}\n${item.pinyin ? item.pinyin + '\n' : ''}${item.vi}`);
+
+                    actions.appendChild(speakBtn);
+                    actions.appendChild(copyBtn);
+                    topBar.appendChild(actions);
+
+                    const zhRow = document.createElement('div');
+                    zhRow.className = 'zh-text text-base sm:text-lg font-medium text-white flex flex-wrap items-end gap-y-1';
+                    renderInteractiveChinese(zhRow, item.zh, item.pinyin);
+
+                    const pyRow = document.createElement('div');
+                    pyRow.className = 'text-xs text-sky-400/90';
+                    pyRow.textContent = item.pinyin || '';
+
+                    const viRow = document.createElement('div');
+                    viRow.className = 'text-sm font-medium text-emerald-400 pt-1';
+                    viRow.textContent = item.vi;
+
+                    card.appendChild(topBar);
+                    card.appendChild(zhRow);
+                    if (item.pinyin) card.appendChild(pyRow);
+                    card.appendChild(viRow);
+                    historyContainer.appendChild(card);
+                });
+            }
+
+            // Render Từ vựng đã lưu
+            const vocabContainer = document.getElementById('list-vocab');
+            vocabContainer.innerHTML = '';
+
+            if (filteredVocab.length === 0) {
+                vocabContainer.innerHTML = `<div class="col-span-full text-center py-8 text-xs sm:text-sm text-slate-500">Chưa có từ vựng nào được lưu. Chạm vào bất kỳ chữ Hán nào để tra và lưu từ.</div>`;
+            } else {
+                filteredVocab.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-2';
+                    card.innerHTML = `
+                        <div>
+                            <div class="zh-text text-xl font-bold text-white">${escapeHtml(item.zh)}</div>
+                            <div class="text-xs text-sky-400 font-medium">${escapeHtml(item.pinyin)}</div>
+                            <div class="text-sm text-emerald-400 font-medium mt-0.5">${escapeHtml(item.vi)}</div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <button class="vocab-speak p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-400 transition" title="Phát âm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                            </button>
+                            <button class="vocab-del p-2 rounded-lg bg-slate-900 hover:bg-rose-950 text-slate-400 hover:text-rose-400 transition" title="Xóa từ">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    `;
+                    card.querySelector('.vocab-speak').onclick = () => speakChinese(item.zh);
+                    card.querySelector('.vocab-del').onclick = () => {
+                        state.vocab = state.vocab.filter(v => v.id !== item.id);
+                        saveVocabToStorage();
+                        renderLists();
+                        showToast('Đã xóa từ vựng', 'info');
+                    };
+                    vocabContainer.appendChild(card);
+                });
+            }
+        }
+
+        // Chuyển Tab Lịch sử / Từ vựng
+        document.getElementById('tab-history').addEventListener('click', () => {
+            state.activeTab = 'history';
+            document.getElementById('tab-history').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-white transition';
+            document.getElementById('tab-vocab').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition';
+            document.getElementById('list-history').classList.remove('hidden');
+            document.getElementById('list-vocab').classList.add('hidden');
+        });
+
+        document.getElementById('tab-vocab').addEventListener('click', () => {
+            state.activeTab = 'vocab';
+            document.getElementById('tab-vocab').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-white transition';
+            document.getElementById('tab-history').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition';
+            document.getElementById('list-vocab').classList.remove('hidden');
+            document.getElementById('list-history').classList.add('hidden');
+        });
+
+        // Tìm kiếm lọc thời gian thực
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            renderLists();
+        });
+
+        // Xuất tệp .TXT
+        document.getElementById('btn-export-txt').addEventListener('click', () => {
+            const isHistory = state.activeTab === 'history';
+            const dataList = isHistory ? state.history : state.vocab;
+            if (dataList.length === 0) {
+                showToast('Không có dữ liệu để xuất tệp!', 'warning');
+                return;
+            }
+
+            let content = isHistory
+                ? '=== LỊCH SỬ DỊCH TRỰC TIẾP TRUNG - VIỆT ===\n\n'
+                : '=== SỔ TAY TỪ VỰNG TRUNG - VIỆT ===\n\n';
+
+            dataList.forEach((item, index) => {
+                content += `${index + 1}. ${item.zh}\n`;
+                if (item.pinyin) content += `   Pinyin: ${item.pinyin}\n`;
+                content += `   Nghĩa:  ${item.vi}\n\n`;
+            });
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = isHistory ? 'LichSu_DichTrungViet.txt' : 'TuVung_TrungViet.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã tải xuống tệp .TXT thành công', 'success');
+        });
+
+        // Xóa dữ liệu
+        document.getElementById('btn-clear-data').addEventListener('click', () => {
+            const isHistory = state.activeTab === 'history';
+            showConfirm(
+                isHistory ? 'Xóa toàn bộ lịch sử?' : 'Xóa toàn bộ từ vựng?',
+                'Thao tác này sẽ xóa sạch danh sách hiện tại trên trình duyệt và không thể hoàn tác.',
+                () => {
+                    if (isHistory) {
+                        state.history = [];
+                        saveHistoryToStorage();
+                    } else {
+                        state.vocab = [];
+                        saveVocabToStorage();
+                    }
+                    renderLists();
+                    showToast('Đã dọn sạch dữ liệu', 'info');
+                }
+            );
+        });
+
+        // Chuyển đổi Giao diện Sáng / Tối
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const htmlEl = document.documentElement;
+        const iconSun = document.getElementById('icon-sun');
+        const iconMoon = document.getElementById('icon-moon');
+
+        function applyTheme(isDark) {
+            if (isDark) {
+                htmlEl.classList.add('dark');
+                htmlEl.classList.remove('light');
+                document.body.className = 'bg-slate-950 text-slate-100 min-h-screen transition-colors duration-200 selection:bg-sky-500 selection:text-white';
+                iconSun.classList.add('hidden');
+                iconMoon.classList.remove('hidden');
+            } else {
+                htmlEl.classList.remove('dark');
+                htmlEl.classList.add('light');
+                document.body.className = 'bg-slate-100 text-slate-900 min-h-screen transition-colors duration-200 selection:bg-sky-500 selection:text-white';
+                iconSun.classList.remove('hidden');
+                iconMoon.classList.add('hidden');
+            }
+        }
+
+        const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+        applyTheme(savedTheme !== 'light');
+
+        themeToggleBtn.addEventListener('click', () => {
+            const currentlyDark = htmlEl.classList.contains('dark');
+            const nextDark = !currentlyDark;
+            localStorage.setItem(STORAGE_KEYS.THEME, nextDark ? 'dark' : 'light');
+            applyTheme(nextDark);
+        });
+
+        // Khởi chạy hiển thị ban đầu khi tải trang
+        window.addEventListener('DOMContentLoaded', () => {
+            renderLists();
+            drawPipFrame();
+        });
+    </script>
 </body>
 </html>
