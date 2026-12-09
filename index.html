@@ -262,15 +262,9 @@
                     </div>
                 </div>
 
-                <!-- Mẹo ngắn cho iPhone khi thu tiếng từ loa ngoài / video -->
-                <div id="mobile-mic-tip" class="hidden text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3 py-2 leading-relaxed">
-                    💡 <strong class="text-slate-300">Tự động thích ứng:</strong> Chế độ thường giảm lọc ồn để bắt rõ tiếng từ loa video; bấm <span class="text-amber-400 font-medium">Cuộc họp</span> sẽ tự bật lọc tạp âm. Nếu iOS vẫn nén tiếng loa, vuốt góc phải trên mở <span class="text-sky-400 font-medium">Trung tâm điều khiển → Chế độ Micrô → Tiêu chuẩn</span>.
-                </div>
-
                 <!-- Phổ sóng âm giọng nói thời gian thực -->
                 <div class="relative bg-slate-950 border border-slate-800/90 rounded-xl p-2 overflow-hidden">
-                    <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1 px-1">
-                        <span id="freq-range-label">Dải tần giọng người (200Hz – 4.5kHz)</span>
+                    <div class="flex justify-end items-center text-[11px] text-slate-400 mb-1 px-1">
                         <span id="audio-db-label" class="font-mono text-sky-400 font-semibold">0%</span>
                     </div>
                     <canvas id="vocal-visualizer" class="w-full h-10 rounded-lg block"></canvas>
@@ -438,9 +432,7 @@
             const mobileBar = document.getElementById('mobile-bottom-bar');
             const mobileTabs = document.getElementById('mobile-nav-tabs');
             const liveZh = document.getElementById('live-zh-container');
-            const mobileTip = document.getElementById('mobile-mic-tip');
             const dspBadge = document.getElementById('dsp-mode-badge');
-            const freqLabel = document.getElementById('freq-range-label');
 
             if (isMobileDevice) {
                 if (headerMeetingBtn) {
@@ -449,9 +441,7 @@
                 }
                 if (mobileBar) mobileBar.classList.remove('lg:hidden');
                 if (mobileTabs) mobileTabs.classList.remove('lg:hidden');
-                if (mobileTip) mobileTip.classList.remove('hidden');
                 if (dspBadge) dspBadge.innerHTML = '<span>🎙️ Chế độ Micro</span>';
-                if (freqLabel) freqLabel.textContent = 'Dải tần thu trực tiếp (150Hz – 6kHz)';
                 if (liveZh) {
                     liveZh.innerHTML = '<span class="text-slate-500 text-sm sm:text-base font-sans italic">Bấm "Nghe & Dịch" hoặc "Cuộc họp" để bắt đầu thu tiếng Trung...</span>';
                 }
