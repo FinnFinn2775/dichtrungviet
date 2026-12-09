@@ -9,6 +9,7 @@
     <!-- Kết nối trước máy chủ dịch & font để giảm tối đa độ trễ gói tin đầu tiên -->
     <link rel="preconnect" href="https://translate.googleapis.com" crossorigin>
     <link rel="dns-prefetch" href="https://translate.googleapis.com">
+    <link rel="preconnect" href="https://clients5.google.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -146,10 +147,10 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="font-bold text-sm sm:text-base lg:text-lg leading-tight tracking-tight truncate">Dịch Trung - Việt</h1>
-                        <span id="status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
+                        <button id="status-badge" type="button" title="Chạm để làm mới nhanh kết nối micro" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 transition active:scale-95">
                             <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                             <span id="status-text">Sẵn sàng</span>
-                        </span>
+                        </button>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                         <!-- Huy hiệu Giữ sáng màn hình trên điện thoại -->
@@ -280,7 +281,7 @@
                     </button>
 
                     <button id="desktop-btn-pip" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                         <span class="btn-pip-label truncate">Nổi PiP (P)</span>
                     </button>
                 </div>
@@ -360,7 +361,7 @@
 
             <!-- Nút Cửa sổ nổi PiP (3 cột) -->
             <button id="mobile-btn-pip" class="col-span-3 py-3 px-2 rounded-2xl bg-slate-800 active:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-[0.98]">
-                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                 <span class="btn-pip-label truncate">PiP</span>
             </button>
         </div>
@@ -618,7 +619,6 @@
             return '…' + tail;
         }
 
-        // Chỉ gọi ngay sau khi phiên nhận diện vừa khởi động lại (khi Safari có thể lặp lại câu cũ)
         function deduplicatePostRestart(rawZh) {
             let candidate = (rawZh || '').replace(/^[，。！？、；,.!?;]+/, '').trim();
             if (!candidate || !/[\u4e00-\u9fff]/.test(candidate)) return '';
@@ -627,18 +627,15 @@
             const isRecent = prev && (Date.now() - state.lastCommittedAt < 6500);
             if (!isRecent) return candidate;
 
-            // 1. Trùng khớp toàn bộ hoặc chỉ lặp lại phần đuôi của câu ngay trước đó
             if (candidate === prev || prev.endsWith(candidate)) {
                 return '';
             }
 
-            // 2. Safari lặp lại nguyên câu vừa chốt và nối thêm vế mới
             if (candidate.startsWith(prev)) {
                 candidate = candidate.slice(prev.length).replace(/^[，。！？、；,.!?;]+/, '').trim();
                 return /[\u4e00-\u9fff]/.test(candidate) ? candidate : '';
             }
 
-            // 3. Khớp phần giao nhau từ 3 ký tự trở lên để tránh cắt nhầm từ ghép tiếng Trung
             const maxCheck = Math.min(prev.length, candidate.length);
             for (let len = maxCheck; len >= 3; len--) {
                 if (prev.endsWith(candidate.slice(0, len))) {
@@ -651,7 +648,7 @@
         }
 
         /* ============================================================================
-         * 4. DỊCH LUỒNG VỚI ABORTCONTROLLER + TIMEOUT CỨNG & CIRCUIT BREAKER
+         * 4. DỊCH LUỒNG VỚI ABORTCONTROLLER + TIMEOUT CỨNG & DỰ PHÒNG ĐA NGUỒN
          * ============================================================================ */
         let translateSeqId = 0;
         let lastDispatchedSeqId = 0;
@@ -664,7 +661,7 @@
             openUntil: 0,
             THRESHOLD: 2,
             WINDOW_MS: 10000,
-            COOLDOWN_MS: 18000
+            COOLDOWN_MS: 15000
         };
 
         function updateCircuitBadge() {
@@ -727,11 +724,27 @@
             return translated.trim();
         }
 
-        async function fetchFallbackTranslate(text, sl, tl, signal = null, timeoutMs = 3000) {
+        // Nguồn dự phòng 1: Google clients5 (tách biệt quota với client=gtx)
+        async function fetchGoogleClients5Fallback(text, sl, tl, signal = null, timeoutMs = 2600) {
+            const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${sl}&tl=${tl}&q=${encodeURIComponent(text)}`;
+            const data = await fetchWithHardTimeout(url, signal, timeoutMs);
+            if (Array.isArray(data) && data.length > 0) {
+                if (typeof data[0] === 'string') return data[0].trim();
+                if (Array.isArray(data[0]) && typeof data[0][0] === 'string') return data[0][0].trim();
+            }
+            return '';
+        }
+
+        // Nguồn dự phòng 2: MyMemory (có lọc chuỗi cảnh báo hết lượt miễn phí)
+        async function fetchMyMemoryFallback(text, sl, tl, signal = null, timeoutMs = 3000) {
             const fallbackUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sl}|${tl}`;
             const data = await fetchWithHardTimeout(fallbackUrl, signal, timeoutMs);
             if (data && data.responseData && data.responseData.translatedText) {
-                return data.responseData.translatedText.trim();
+                const candidate = data.responseData.translatedText.trim();
+                if (/MYMEMORY WARNING|QUOTA EXCEEDED|PLEASE SELECT TWO DISTINCT LANGUAGES/i.test(candidate)) {
+                    return '';
+                }
+                return candidate;
             }
             return '';
         }
@@ -749,15 +762,20 @@
                         return res;
                     }
                 } catch (err) {
-                    if (signal && signal.aborted) {
-                        return '';
-                    }
+                    if (signal && signal.aborted) return '';
                     recordPrimaryFailure();
                 }
             }
 
             try {
-                return await fetchFallbackTranslate(text, sl, tl, signal, 3200);
+                const altGoogle = await fetchGoogleClients5Fallback(text, sl, tl, signal, 2600);
+                if (altGoogle) return altGoogle;
+            } catch (err) {
+                if (signal && signal.aborted) return '';
+            }
+
+            try {
+                return await fetchMyMemoryFallback(text, sl, tl, signal, 3000);
             } catch (e) {
                 return '';
             }
@@ -806,6 +824,10 @@
             };
 
             if (result.vi && result.vi !== '...') {
+                if (translationCache.size > 600) {
+                    const firstKey = translationCache.keys().next().value;
+                    translationCache.delete(firstKey);
+                }
                 translationCache.set(zhOnly, result);
             }
             return result;
@@ -825,7 +847,8 @@
 
             const now = Date.now();
             const elapsed = now - lastTranslateDispatchAt;
-            const THROTTLE_MS = 160;
+            // Giãn nhịp dịch tạm lên 260ms để tránh chạm rate-limit khi họp lâu
+            const THROTTLE_MS = 260;
 
             clearTimeout(trailingTranslateTimer);
 
@@ -987,12 +1010,7 @@
                 if (wasListening && state.isListening) {
                     setTimeout(() => {
                         if (!state.isListening) return;
-                        stopAndDestroySpeechRecognition();
-                        const nextRec = createFreshSpeechRecognition();
-                        if (nextRec) {
-                            recognition = nextRec;
-                            try { nextRec.start(); } catch (e) {}
-                        }
+                        launchSpeechRecognitionSession();
                     }, isMobileDevice ? 350 : 120);
                 }
             };
@@ -1037,7 +1055,6 @@
         let analyserFrameId = null;
         let mobileSpeechActivityLevel = 0;
         let desktopSustainedVoiceMs = 0;
-        let lastRecognitionEventAt = 0;
 
         const visualizerCanvas = document.getElementById('vocal-visualizer');
         const visCtx = visualizerCanvas.getContext('2d');
@@ -1250,15 +1267,10 @@
 
                     if (percent >= 18) {
                         desktopSustainedVoiceMs += dt;
-                        if (desktopSustainedVoiceMs > 1800 && (Date.now() - lastRecognitionEventAt > 3500)) {
+                        if (desktopSustainedVoiceMs > 1800 && (Date.now() - lastRecognitionResultAt > 3500)) {
                             desktopSustainedVoiceMs = 0;
-                            stopAndDestroySpeechRecognition();
                             state.justRestartedRecognition = true;
-                            const nextRec = createFreshSpeechRecognition();
-                            if (nextRec) {
-                                recognition = nextRec;
-                                try { nextRec.start(); } catch (e) {}
-                            }
+                            launchSpeechRecognitionSession();
                         }
                     } else {
                         desktopSustainedVoiceMs = Math.max(0, desktopSustainedVoiceMs - dt * 0.5);
@@ -1303,23 +1315,78 @@
         }
 
         /* ============================================================================
-         * 7. NHẬN DIỆN GIỌNG NÓI: ĐỒNG HỒ IM LẶNG 700MS & DỪNG TRỰC TIẾP TRÊN INSTANCE
+         * 7. NHẬN DIỆN GIỌNG NÓI BỀN BỈ THEO THỜI GIAN (HEARTBEAT + ADAPTIVE RESTART)
          * ============================================================================ */
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
-        let recognitionWatchdogTimer = null;
+        let heartbeatInterval = null;
+        let restartDebounceTimer = null;
         let interimSilenceTimer = null;
         let speechEndRecoveryTimer = null;
+
         let recognitionHasStarted = false;
+        let sessionStartedAt = 0;
+        let sessionLaunchAttemptAt = 0;
+        let lastRecognitionEventAt = 0;
+        let lastRecognitionResultAt = 0;
+        let lastSoundDetectedAt = 0;
+        let sessionProducedTranscript = false;
+        let consecutiveEmptyCycles = 0;
         let pendingInterimSegment = '';
 
         function clearRecognitionTimers() {
-            clearTimeout(recognitionWatchdogTimer);
+            clearTimeout(restartDebounceTimer);
             clearTimeout(interimSilenceTimer);
             clearTimeout(speechEndRecoveryTimer);
-            recognitionWatchdogTimer = null;
+            restartDebounceTimer = null;
             interimSilenceTimer = null;
             speechEndRecoveryTimer = null;
+        }
+
+        function startHeartbeatWatchdog() {
+            stopHeartbeatWatchdog();
+            heartbeatInterval = setInterval(() => {
+                if (!state.isListening) return;
+                const now = Date.now();
+
+                // 1. Phiên mới khởi tạo nhưng quá 1.6s vẫn chưa kích hoạt onstart -> ép khởi động lại
+                if (!recognitionHasStarted && sessionLaunchAttemptAt > 0 && (now - sessionLaunchAttemptAt > 1600)) {
+                    state.justRestartedRecognition = true;
+                    launchSpeechRecognitionSession();
+                    return;
+                }
+
+                // 2. Bắt được tiếng động/giọng nói nhưng bộ nhận diện treo không trả chữ quá 5s
+                if (
+                    recognitionHasStarted &&
+                    lastSoundDetectedAt > lastRecognitionResultAt &&
+                    (now - lastSoundDetectedAt > 5000)
+                ) {
+                    lastSoundDetectedAt = 0;
+                    state.justRestartedRecognition = true;
+                    launchSpeechRecognitionSession();
+                    return;
+                }
+
+                // 3. Làm mới chủ động sau 40s vào lúc yên tĩnh để tránh đầy bộ đệm Safari/Chrome
+                if (
+                    recognitionHasStarted &&
+                    sessionStartedAt > 0 &&
+                    (now - sessionStartedAt > 40000) &&
+                    !pendingInterimSegment &&
+                    (now - lastRecognitionEventAt > 2500)
+                ) {
+                    state.justRestartedRecognition = true;
+                    launchSpeechRecognitionSession();
+                }
+            }, 2000);
+        }
+
+        function stopHeartbeatWatchdog() {
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
+                heartbeatInterval = null;
+            }
         }
 
         function flushUncommittedInterim() {
@@ -1346,11 +1413,11 @@
             }, 700);
         }
 
-        // Thực hiện start() -> stop() trực tiếp trên chính instance đang chạy (chưa abort)
-        // để Safari giải phóng micro mà không tạo thêm instance mới gây nhấp nháy đèn mic.
         function stopAndDestroySpeechRecognition() {
             clearRecognitionTimers();
             recognitionHasStarted = false;
+            sessionStartedAt = 0;
+            sessionLaunchAttemptAt = 0;
             pendingInterimSegment = '';
 
             if (recognition) {
@@ -1365,16 +1432,27 @@
                 oldRec.onerror = null;
                 oldRec.onend = null;
 
-                if (isMobileDevice) {
-                    try { oldRec.start(); } catch (e) {}
-                    try { oldRec.stop(); } catch (e) {}
-                } else {
-                    try {
-                        oldRec.stop();
-                    } catch (e) {
-                        try { oldRec.abort(); } catch (e2) {}
-                    }
+                try {
+                    oldRec.stop();
+                } catch (e) {
+                    try { oldRec.abort(); } catch (e2) {}
                 }
+            }
+        }
+
+        function launchSpeechRecognitionSession() {
+            if (!state.isListening) return;
+            stopAndDestroySpeechRecognition();
+
+            const freshRec = createFreshSpeechRecognition();
+            if (!freshRec) return;
+
+            recognition = freshRec;
+            sessionLaunchAttemptAt = Date.now();
+            try {
+                freshRec.start();
+            } catch (e) {
+                sessionLaunchAttemptAt = Date.now();
             }
         }
 
@@ -1410,9 +1488,11 @@
 
             rec.onstart = () => {
                 if (recognition !== rec) return;
+                const now = Date.now();
                 recognitionHasStarted = true;
-                lastRecognitionEventAt = Date.now();
-                clearTimeout(recognitionWatchdogTimer);
+                sessionStartedAt = now;
+                lastRecognitionEventAt = now;
+                sessionProducedTranscript = false;
                 state.lastResultIndex = -1;
                 state.utteranceCommittedPrefix = '';
                 pendingInterimSegment = '';
@@ -1421,13 +1501,17 @@
 
             rec.onsoundstart = () => {
                 if (recognition !== rec) return;
-                lastRecognitionEventAt = Date.now();
+                const now = Date.now();
+                lastRecognitionEventAt = now;
+                lastSoundDetectedAt = now;
                 mobileSpeechActivityLevel = Math.max(mobileSpeechActivityLevel, 45);
             };
 
             rec.onspeechstart = () => {
                 if (recognition !== rec) return;
-                lastRecognitionEventAt = Date.now();
+                const now = Date.now();
+                lastRecognitionEventAt = now;
+                lastSoundDetectedAt = now;
                 clearTimeout(speechEndRecoveryTimer);
                 mobileSpeechActivityLevel = Math.max(mobileSpeechActivityLevel, 78);
             };
@@ -1444,20 +1528,19 @@
                     clearTimeout(speechEndRecoveryTimer);
                     speechEndRecoveryTimer = setTimeout(() => {
                         if (!state.isListening || recognition !== rec) return;
-                        stopAndDestroySpeechRecognition();
                         state.justRestartedRecognition = true;
-                        const nextRec = createFreshSpeechRecognition();
-                        if (nextRec) {
-                            recognition = nextRec;
-                            try { nextRec.start(); } catch (e) {}
-                        }
-                    }, 450);
+                        launchSpeechRecognitionSession();
+                    }, 550);
                 }
             };
 
             rec.onresult = (event) => {
                 if (recognition !== rec || !state.isListening) return;
-                lastRecognitionEventAt = Date.now();
+                const now = Date.now();
+                lastRecognitionEventAt = now;
+                lastRecognitionResultAt = now;
+                sessionProducedTranscript = true;
+                consecutiveEmptyCycles = 0;
                 clearTimeout(speechEndRecoveryTimer);
                 mobileSpeechActivityLevel = Math.min(98, Math.max(mobileSpeechActivityLevel + 30, 76));
 
@@ -1493,7 +1576,6 @@
                             const [completedClause, restSegment] = splitClauseAtWordBoundary(activeSegment, 22);
                             state.utteranceCommittedPrefix += completedClause;
                             activeSegment = restSegment;
-                            // Ngắt vế nội bộ của câu dài -> KHÔNG chạy deduplicatePostRestart
                             commitFinalSentence(completedClause, { isClauseSplit: true });
                         }
 
@@ -1538,6 +1620,8 @@
                         : 'Quyền Micro bị chặn. Hãy cho phép Micro trong Cài đặt trình duyệt!';
                     showToast(msg, 'error');
                     stopListening();
+                } else if (event.error === 'no-speech' || event.error === 'aborted' || event.error === 'network') {
+                    consecutiveEmptyCycles = Math.min(consecutiveEmptyCycles + 1, 6);
                 }
             };
 
@@ -1548,20 +1632,26 @@
                 }
                 state.utteranceCommittedPrefix = '';
                 state.lastResultIndex = -1;
+                recognitionHasStarted = false;
 
                 if (state.isListening) {
-                    setTimeout(() => {
+                    if (!sessionProducedTranscript) {
+                        consecutiveEmptyCycles = Math.min(consecutiveEmptyCycles + 1, 6);
+                    } else {
+                        consecutiveEmptyCycles = 0;
+                    }
+
+                    // Giãn nhịp khi yên tĩnh lâu để tránh iOS giới hạn tần suất phiên nhận diện
+                    const restartDelay = sessionProducedTranscript
+                        ? (isMobileDevice ? 220 : 60)
+                        : Math.min(1200, 350 + consecutiveEmptyCycles * 180);
+
+                    clearTimeout(restartDebounceTimer);
+                    restartDebounceTimer = setTimeout(() => {
                         if (!state.isListening) return;
-                        stopAndDestroySpeechRecognition();
                         state.justRestartedRecognition = true;
-                        const nextRec = createFreshSpeechRecognition();
-                        if (nextRec) {
-                            recognition = nextRec;
-                            try {
-                                nextRec.start();
-                            } catch (e) {}
-                        }
-                    }, isMobileDevice ? 120 : 20);
+                        launchSpeechRecognitionSession();
+                    }, restartDelay);
                 } else {
                     updateListeningUI(false);
                 }
@@ -1603,7 +1693,6 @@
             if (!isClauseSplit && state.justRestartedRecognition) {
                 zhOnly = deduplicatePostRestart(extracted);
             }
-            // Đã qua nhịp đầu tiên sau khởi động lại -> tắt cờ chống lặp khởi động lại
             state.justRestartedRecognition = false;
             if (!zhOnly) return;
 
@@ -1640,30 +1729,14 @@
             state.lastResultIndex = -1;
             state.utteranceCommittedPrefix = '';
             state.justRestartedRecognition = false;
+            consecutiveEmptyCycles = 0;
+            lastSoundDetectedAt = 0;
+            lastRecognitionResultAt = Date.now();
             pendingInterimSegment = '';
             updateListeningUI(true);
 
-            stopAndDestroySpeechRecognition();
-            const freshRec = createFreshSpeechRecognition();
-            if (freshRec) {
-                recognition = freshRec;
-                try {
-                    freshRec.start();
-                } catch (e) {}
-
-                recognitionWatchdogTimer = setTimeout(() => {
-                    if (state.isListening && !recognitionHasStarted) {
-                        stopAndDestroySpeechRecognition();
-                        const retryRec = createFreshSpeechRecognition();
-                        if (retryRec) {
-                            recognition = retryRec;
-                            try {
-                                retryRec.start();
-                            } catch (e) {}
-                        }
-                    }
-                }, 850);
-            }
+            launchSpeechRecognitionSession();
+            startHeartbeatWatchdog();
 
             if (isMobileDevice) {
                 enableMobileKeepAwake();
@@ -1676,6 +1749,7 @@
         function stopListening() {
             if (state.isMeetingLocked) return;
 
+            stopHeartbeatWatchdog();
             clearTimeout(trailingTranslateTimer);
             if (activeInterimAbortController) {
                 activeInterimAbortController.abort();
@@ -1697,6 +1771,28 @@
             stopAndDestroySpeechRecognition();
         }
 
+        function forceRefreshMicrophoneSession() {
+            if (state.isMeetingLocked) return;
+            resetPrimaryCircuit();
+            if (!state.isListening) {
+                startListening();
+                return;
+            }
+            if (pendingInterimSegment) {
+                flushUncommittedInterim();
+            }
+            consecutiveEmptyCycles = 0;
+            state.justRestartedRecognition = true;
+            launchSpeechRecognitionSession();
+            showToast('Đã làm mới luồng thu âm & dịch', 'info');
+        }
+
+        document.getElementById('status-badge').addEventListener('click', () => {
+            if (state.isListening && !state.isMeetingLocked) {
+                forceRefreshMicrophoneSession();
+            }
+        });
+
         function updateListeningUI(listening) {
             const desktopBtn = document.getElementById('desktop-btn-listen');
             const mobileBtn = document.getElementById('mobile-btn-listen');
@@ -1715,7 +1811,7 @@
                 desktopBtn.querySelector('.btn-listen-label').textContent = 'Dừng nghe (Space)';
                 mobileBtn.querySelector('.btn-listen-label').textContent = 'Dừng nghe';
 
-                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition active:scale-95';
                 dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping';
                 statusText.textContent = 'Đang nghe...';
             } else {
@@ -1725,7 +1821,7 @@
                 desktopBtn.querySelector('.btn-listen-label').textContent = 'Nghe & Dịch (Space)';
                 mobileBtn.querySelector('.btn-listen-label').textContent = 'Nghe & Dịch';
 
-                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 transition active:scale-95';
                 dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
                 statusText.textContent = 'Sẵn sàng';
             }
@@ -1811,6 +1907,7 @@
             }
             hasFlushedSessionOnExit = true;
 
+            stopHeartbeatWatchdog();
             clearTimeout(trailingTranslateTimer);
             if (activeInterimAbortController) {
                 activeInterimAbortController.abort();
@@ -1867,6 +1964,9 @@
                     resetMobileSessionOnExit(false);
                 } else if (document.visibilityState === 'visible') {
                     hasFlushedSessionOnExit = false;
+                    if (state.isListening && !recognitionHasStarted) {
+                        launchSpeechRecognitionSession();
+                    }
                 }
             });
             window.addEventListener('pageshow', () => {
@@ -1885,12 +1985,8 @@
                 else savePendingSentenceToHistory();
             });
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible' && state.isListening && !recognition) {
-                    const freshRec = createFreshSpeechRecognition();
-                    if (freshRec) {
-                        recognition = freshRec;
-                        try { freshRec.start(); } catch (e) {}
-                    }
+                if (document.visibilityState === 'visible' && state.isListening && !recognitionHasStarted) {
+                    launchSpeechRecognitionSession();
                 }
             });
         }
