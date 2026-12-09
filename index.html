@@ -243,7 +243,7 @@
             <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-500/25 px-2.5 py-1 rounded-lg">
+                        <span id="dsp-mode-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-500/25 px-2.5 py-1 rounded-lg">
                             <span>🎙️ Lọc tạp âm DSP</span>
                         </span>
                         <span id="vad-indicator" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 transition-colors">
@@ -251,7 +251,7 @@
                         </span>
                     </div>
 
-                    <!-- Độ nhạy Micro: Chuẩn / Siêu nhạy -->
+                    <!-- Độ nhạy Micro: Chuẩn / Siêu nhạy (Trên điện thoại: Lọc ồn họp / Thu loa & Video) -->
                     <div class="inline-flex rounded-xl bg-slate-950 p-0.5 border border-slate-800 text-xs">
                         <button id="sens-normal" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium transition">
                             Chuẩn
@@ -262,10 +262,15 @@
                     </div>
                 </div>
 
+                <!-- Mẹo ngắn cho iPhone khi thu tiếng từ loa ngoài / video -->
+                <div id="mobile-mic-tip" class="hidden text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3 py-2 leading-relaxed">
+                    💡 <strong class="text-slate-300">Tự động thích ứng:</strong> Chế độ thường giảm lọc ồn để bắt rõ tiếng từ loa video; bấm <span class="text-amber-400 font-medium">Cuộc họp</span> sẽ tự bật lọc tạp âm. Nếu iOS vẫn nén tiếng loa, vuốt góc phải trên mở <span class="text-sky-400 font-medium">Trung tâm điều khiển → Chế độ Micrô → Tiêu chuẩn</span>.
+                </div>
+
                 <!-- Phổ sóng âm giọng nói thời gian thực -->
                 <div class="relative bg-slate-950 border border-slate-800/90 rounded-xl p-2 overflow-hidden">
                     <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1 px-1">
-                        <span>Dải tần giọng người (300Hz – 3.4kHz)</span>
+                        <span id="freq-range-label">Dải tần giọng người (200Hz – 4.5kHz)</span>
                         <span id="audio-db-label" class="font-mono text-sky-400 font-semibold">0%</span>
                     </div>
                     <canvas id="vocal-visualizer" class="w-full h-10 rounded-lg block"></canvas>
@@ -281,7 +286,7 @@
                     </button>
 
                     <button id="desktop-btn-pip" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                         <span class="btn-pip-label truncate">Nổi PiP (P)</span>
                     </button>
                 </div>
@@ -361,7 +366,7 @@
 
             <!-- Nút Cửa sổ nổi PiP (3 cột) -->
             <button id="mobile-btn-pip" class="col-span-3 py-3 px-2 rounded-2xl bg-slate-800 active:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1 transition active:scale-[0.98]">
-                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                 <span class="btn-pip-label truncate">PiP</span>
             </button>
         </div>
@@ -372,7 +377,7 @@
         <div class="mx-auto max-w-xl px-3 pt-2" style="margin-top: var(--safe-top);">
             <div class="bg-amber-500/95 text-slate-950 border border-amber-300 shadow-2xl rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold">
                 <span class="shrink-0">🔒</span>
-                <span class="leading-snug">Chế độ Cuộc họp: Đã khóa màn hình điện thoại — Đóng tab hoặc thoát Safari để tự lưu & trở về chế độ đầu</span>
+                <span class="leading-snug">Chế độ Cuộc họp (Đã bật lọc tạp âm & khóa cảm ứng) — Đóng tab hoặc thoát Safari để tự lưu & trở về chế độ đầu</span>
             </div>
         </div>
     </div>
@@ -433,6 +438,9 @@
             const mobileBar = document.getElementById('mobile-bottom-bar');
             const mobileTabs = document.getElementById('mobile-nav-tabs');
             const liveZh = document.getElementById('live-zh-container');
+            const mobileTip = document.getElementById('mobile-mic-tip');
+            const dspBadge = document.getElementById('dsp-mode-badge');
+            const freqLabel = document.getElementById('freq-range-label');
 
             if (isMobileDevice) {
                 if (headerMeetingBtn) {
@@ -441,6 +449,9 @@
                 }
                 if (mobileBar) mobileBar.classList.remove('lg:hidden');
                 if (mobileTabs) mobileTabs.classList.remove('lg:hidden');
+                if (mobileTip) mobileTip.classList.remove('hidden');
+                if (dspBadge) dspBadge.innerHTML = '<span>🎙️ Chế độ Micro</span>';
+                if (freqLabel) freqLabel.textContent = 'Dải tần thu trực tiếp (150Hz – 6kHz)';
                 if (liveZh) {
                     liveZh.innerHTML = '<span class="text-slate-500 text-sm sm:text-base font-sans italic">Bấm "Nghe & Dịch" hoặc "Cuộc họp" để bắt đầu thu tiếng Trung...</span>';
                 }
@@ -472,6 +483,7 @@
         const state = {
             isListening: false,
             isMeetingLocked: false,
+            preMeetingSensitivity: null,
             sensitivity: localStorage.getItem(STORAGE_KEYS.SENSITIVITY) || localStorage.getItem('zhvi_live_sens_v5') || 'high',
             showRubyPinyin: (localStorage.getItem(STORAGE_KEYS.RUBY) ?? localStorage.getItem('zhvi_live_ruby_v5')) !== 'false',
             pipFontSize: localStorage.getItem(STORAGE_KEYS.PIP_SIZE) || localStorage.getItem('zhvi_live_pip_size_v5') || 'medium',
@@ -724,7 +736,6 @@
             return translated.trim();
         }
 
-        // Nguồn dự phòng 1: Google clients5 (tách biệt quota với client=gtx)
         async function fetchGoogleClients5Fallback(text, sl, tl, signal = null, timeoutMs = 2600) {
             const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${sl}&tl=${tl}&q=${encodeURIComponent(text)}`;
             const data = await fetchWithHardTimeout(url, signal, timeoutMs);
@@ -735,7 +746,6 @@
             return '';
         }
 
-        // Nguồn dự phòng 2: MyMemory (có lọc chuỗi cảnh báo hết lượt miễn phí)
         async function fetchMyMemoryFallback(text, sl, tl, signal = null, timeoutMs = 3000) {
             const fallbackUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sl}|${tl}`;
             const data = await fetchWithHardTimeout(fallbackUrl, signal, timeoutMs);
@@ -847,7 +857,6 @@
 
             const now = Date.now();
             const elapsed = now - lastTranslateDispatchAt;
-            // Giãn nhịp dịch tạm lên 260ms để tránh chạm rate-limit khi họp lâu
             const THROTTLE_MS = 260;
 
             clearTimeout(trailingTranslateTimer);
@@ -1047,14 +1056,16 @@
         });
 
         /* ============================================================================
-         * 6. BỘ HIỂN THỊ SÓNG ÂM & LỌC DSP
+         * 6. BỘ HIỂN THỊ SÓNG ÂM & LỌC DSP (TÁCH RIÊNG MOBILE THU LOA VS DESKTOP)
          * ============================================================================ */
         let audioContext = null;
         let mediaStream = null;
         let compressorNode = null;
         let analyserFrameId = null;
         let mobileSpeechActivityLevel = 0;
+        let mobileLiveVoiceDetected = false;
         let desktopSustainedVoiceMs = 0;
+        let listenSessionToken = 0;
 
         const visualizerCanvas = document.getElementById('vocal-visualizer');
         const visCtx = visualizerCanvas.getContext('2d');
@@ -1085,36 +1096,66 @@
             const btnNorm = document.getElementById('sens-normal');
             const btnHigh = document.getElementById('sens-high');
 
+            if (isMobileDevice) {
+                btnNorm.textContent = 'Lọc ồn họp';
+                btnHigh.textContent = 'Thu loa / Video';
+            } else {
+                btnNorm.textContent = 'Chuẩn';
+                btnHigh.textContent = 'Siêu nhạy';
+            }
+
             if (state.sensitivity === 'high') {
                 btnHigh.className = 'px-2.5 py-1 rounded-lg bg-sky-600 text-white font-semibold shadow transition';
                 btnNorm.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium transition';
-                if (compressorNode && audioContext) {
-                    compressorNode.threshold.setValueAtTime(-42, audioContext.currentTime);
-                    compressorNode.ratio.setValueAtTime(10, audioContext.currentTime);
+                if (!isMobileDevice && compressorNode && audioContext) {
+                    compressorNode.threshold.setValueAtTime(-46, audioContext.currentTime);
+                    compressorNode.ratio.setValueAtTime(8, audioContext.currentTime);
                 }
             } else {
                 btnNorm.className = 'px-2.5 py-1 rounded-lg bg-slate-800 text-white font-semibold transition';
                 btnHigh.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium transition';
-                if (compressorNode && audioContext) {
-                    compressorNode.threshold.setValueAtTime(-24, audioContext.currentTime);
+                if (!isMobileDevice && compressorNode && audioContext) {
+                    compressorNode.threshold.setValueAtTime(-28, audioContext.currentTime);
                     compressorNode.ratio.setValueAtTime(4, audioContext.currentTime);
                 }
             }
         }
 
-        document.getElementById('sens-normal').addEventListener('click', () => {
-            if (state.isMeetingLocked) return;
-            state.sensitivity = 'normal';
-            localStorage.setItem(STORAGE_KEYS.SENSITIVITY, 'normal');
+        async function switchSensitivityMode(nextMode) {
+            if (state.isMeetingLocked || state.sensitivity === nextMode) return;
+            state.sensitivity = nextMode;
+            localStorage.setItem(STORAGE_KEYS.SENSITIVITY, nextMode);
             applySensitivityProfile();
-        });
 
-        document.getElementById('sens-high').addEventListener('click', () => {
-            if (state.isMeetingLocked) return;
-            state.sensitivity = 'high';
-            localStorage.setItem(STORAGE_KEYS.SENSITIVITY, 'high');
-            applySensitivityProfile();
-        });
+            if (state.isListening) {
+                const token = ++listenSessionToken;
+                stopVocalDSPAndVisualizer();
+                if (isMobileDevice) {
+                    await startMobileAudioCaptureAndVisualizer();
+                    if (!state.isListening || listenSessionToken !== token) return;
+                    state.justRestartedRecognition = true;
+                    launchSpeechRecognitionSession();
+                    showToast(
+                        nextMode === 'high'
+                            ? 'Đã bật Thu loa / Video (ít lọc ồn để bắt tiếng loa)'
+                            : 'Đã bật Lọc ồn hội thoại',
+                        'info'
+                    );
+                } else {
+                    await startDesktopVocalDSPAndVisualizer();
+                    if (!state.isListening || listenSessionToken !== token) return;
+                    showToast(
+                        nextMode === 'high'
+                            ? 'Đã chuyển sang Siêu nhạy (giảm lọc ồn nền)'
+                            : 'Đã chuyển sang chế độ Chuẩn',
+                        'info'
+                    );
+                }
+            }
+        }
+
+        document.getElementById('sens-normal').addEventListener('click', () => switchSensitivityMode('normal'));
+        document.getElementById('sens-high').addEventListener('click', () => switchSensitivityMode('high'));
 
         function renderWaveformBars(percent, getBarAmplitude) {
             const dbLabel = document.getElementById('audio-db-label');
@@ -1123,10 +1164,14 @@
 
             const threshold = state.sensitivity === 'high' ? 8 : 16;
             if (percent >= threshold) {
-                vadBadge.textContent = 'Đang thu giọng nói';
+                vadBadge.textContent = isMobileDevice
+                    ? (state.sensitivity === 'high' ? 'Đang thu tiếng loa / giọng' : 'Lọc ồn cuộc họp')
+                    : 'Đang thu giọng nói';
                 vadBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition-colors';
             } else {
-                vadBadge.textContent = 'Lọc nền yên tĩnh';
+                vadBadge.textContent = isMobileDevice && state.sensitivity === 'high'
+                    ? 'Sẵn sàng thu loa'
+                    : 'Lọc nền yên tĩnh';
                 vadBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 transition-colors';
             }
 
@@ -1151,7 +1196,7 @@
             }
         }
 
-        function startMobileSpeechVisualizer() {
+        function startMobileFallbackVisualizer() {
             resizeVisualizerCanvas();
             mobileSpeechActivityLevel = 0;
             let phase = 0;
@@ -1161,6 +1206,7 @@
                 phase += 0.24;
                 mobileSpeechActivityLevel = Math.max(0, mobileSpeechActivityLevel * 0.86);
                 const percent = Math.min(100, Math.round(mobileSpeechActivityLevel));
+                mobileLiveVoiceDetected = percent >= 10;
 
                 renderWaveformBars(percent, (b, total) => {
                     if (percent < 8) return 0.06;
@@ -1175,12 +1221,113 @@
             loop();
         }
 
+        // Trên điện thoại:
+        // - Chế độ bình thường ('high' - Thu loa / Video): tắt lọc tiếng vọng & lọc ồn để iOS không cắt bỏ tiếng từ loa ngoài
+        // - Chế độ Cuộc họp ('normal' - Lọc ồn họp): bật lọc ồn & triệt tiếng vọng để tập trung giọng nói gần
+        async function startMobileAudioCaptureAndVisualizer() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                startMobileFallbackVisualizer();
+                return;
+            }
+
+            const enableHardwareNoiseFilter = state.sensitivity !== 'high';
+
+            try {
+                const streamPromise = navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: enableHardwareNoiseFilter,
+                        noiseSuppression: enableHardwareNoiseFilter,
+                        autoGainControl: enableHardwareNoiseFilter,
+                        channelCount: 1
+                    }
+                });
+
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('Mobile getUserMedia timeout')), 1500)
+                );
+
+                mediaStream = await Promise.race([streamPromise, timeoutPromise]);
+
+                if (!state.isListening) {
+                    mediaStream.getTracks().forEach(t => t.stop());
+                    mediaStream = null;
+                    return;
+                }
+
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                audioContext = new AudioCtx();
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+
+                const source = audioContext.createMediaStreamSource(mediaStream);
+                const analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.4;
+
+                const silentSink = audioContext.createGain();
+                silentSink.gain.value = 0;
+
+                source.connect(analyser);
+                analyser.connect(silentSink);
+                silentSink.connect(audioContext.destination);
+
+                const sampleRate = audioContext.sampleRate;
+                const binSize = sampleRate / analyser.fftSize;
+                const startBin = Math.floor(150 / binSize);
+                const endBin = Math.min(analyser.frequencyBinCount - 1, Math.ceil(6000 / binSize));
+                const freqData = new Uint8Array(analyser.frequencyBinCount);
+
+                resizeVisualizerCanvas();
+
+                const renderLoop = () => {
+                    if (!state.isListening) return;
+                    if (audioContext && audioContext.state === 'suspended') {
+                        audioContext.resume().catch(() => {});
+                    }
+
+                    analyser.getByteFrequencyData(freqData);
+
+                    let sum = 0;
+                    let count = 0;
+                    for (let i = startBin; i <= endBin; i++) {
+                        sum += freqData[i];
+                        count++;
+                    }
+                    const avg = count > 0 ? sum / count : 0;
+                    const gainFactor = state.sensitivity === 'high' ? 2.2 : 1.35;
+                    const percent = Math.min(100, Math.round((avg / 105) * 100 * gainFactor));
+
+                    mobileLiveVoiceDetected = percent >= 10;
+                    if (percent >= 16) {
+                        lastSoundDetectedAt = Date.now();
+                    }
+
+                    renderWaveformBars(percent, (b, total) => {
+                        const freqIdx = startBin + Math.floor((b / total) * (endBin - startBin));
+                        const rawVal = freqData[freqIdx] || 0;
+                        return Math.min(1, (rawVal / 180) * gainFactor);
+                    });
+
+                    analyserFrameId = requestAnimationFrame(renderLoop);
+                };
+
+                renderLoop();
+            } catch (err) {
+                console.warn('Mobile Raw Mic Fallback:', err);
+                startMobileFallbackVisualizer();
+            }
+        }
+
+        // Bộ xử lý DSP trên Máy tính — giảm nhẹ mức lọc ở chế độ Siêu nhạy để bắt rõ cả giọng từ video/loa máy tính
         async function startDesktopVocalDSPAndVisualizer() {
+            const enableAggressiveNoiseFilter = state.sensitivity !== 'high';
+
             try {
                 mediaStream = await navigator.mediaDevices.getUserMedia({
                     audio: {
-                        echoCancellation: true,
-                        noiseSuppression: true,
+                        echoCancellation: enableAggressiveNoiseFilter,
+                        noiseSuppression: enableAggressiveNoiseFilter,
                         autoGainControl: true,
                         channelCount: 1
                     }
@@ -1202,24 +1349,24 @@
 
                 const highPass = audioContext.createBiquadFilter();
                 highPass.type = 'highpass';
-                highPass.frequency.value = 100;
+                highPass.frequency.value = 80;
                 highPass.Q.value = 0.7;
 
                 const vocalPresence = audioContext.createBiquadFilter();
                 vocalPresence.type = 'peaking';
-                vocalPresence.frequency.value = 2500;
-                vocalPresence.Q.value = 1.2;
-                vocalPresence.gain.value = 5.0;
+                vocalPresence.frequency.value = 2400;
+                vocalPresence.Q.value = 1.1;
+                vocalPresence.gain.value = 3.5;
 
                 const lowPass = audioContext.createBiquadFilter();
                 lowPass.type = 'lowpass';
-                lowPass.frequency.value = 7500;
+                lowPass.frequency.value = 9500;
                 lowPass.Q.value = 0.7;
 
                 compressorNode = audioContext.createDynamicsCompressor();
-                compressorNode.knee.value = 18;
-                compressorNode.attack.value = 0.001;
-                compressorNode.release.value = 0.12;
+                compressorNode.knee.value = 20;
+                compressorNode.attack.value = 0.002;
+                compressorNode.release.value = 0.14;
                 applySensitivityProfile();
 
                 const analyser = audioContext.createAnalyser();
@@ -1239,8 +1386,8 @@
 
                 const sampleRate = audioContext.sampleRate;
                 const binSize = sampleRate / analyser.fftSize;
-                const startBin = Math.floor(300 / binSize);
-                const endBin = Math.min(analyser.frequencyBinCount - 1, Math.ceil(3400 / binSize));
+                const startBin = Math.floor(200 / binSize);
+                const endBin = Math.min(analyser.frequencyBinCount - 1, Math.ceil(4500 / binSize));
                 const freqData = new Uint8Array(analyser.frequencyBinCount);
 
                 resizeVisualizerCanvas();
@@ -1262,8 +1409,8 @@
                         binCount++;
                     }
                     const vocalAvg = binCount > 0 ? vocalSum / binCount : 0;
-                    const gainFactor = state.sensitivity === 'high' ? 1.55 : 1.05;
-                    const percent = Math.min(100, Math.round((vocalAvg / 115) * 100 * gainFactor));
+                    const gainFactor = state.sensitivity === 'high' ? 1.65 : 1.15;
+                    const percent = Math.min(100, Math.round((vocalAvg / 110) * 100 * gainFactor));
 
                     if (percent >= 18) {
                         desktopSustainedVoiceMs += dt;
@@ -1279,7 +1426,7 @@
                     renderWaveformBars(percent, (b, total) => {
                         const freqIdx = startBin + Math.floor((b / total) * (endBin - startBin));
                         const rawVal = freqData[freqIdx] || 0;
-                        return Math.min(1, (rawVal / 195) * gainFactor);
+                        return Math.min(1, (rawVal / 190) * gainFactor);
                     });
 
                     analyserFrameId = requestAnimationFrame(renderLoop);
@@ -1297,6 +1444,7 @@
                 analyserFrameId = null;
             }
             mobileSpeechActivityLevel = 0;
+            mobileLiveVoiceDetected = false;
             desktopSustainedVoiceMs = 0;
             if (mediaStream) {
                 mediaStream.getTracks().forEach(t => t.stop());
@@ -1496,6 +1644,9 @@
                 state.lastResultIndex = -1;
                 state.utteranceCommittedPrefix = '';
                 pendingInterimSegment = '';
+                if (audioContext && audioContext.state === 'suspended') {
+                    audioContext.resume().catch(() => {});
+                }
                 updateListeningUI(true);
             };
 
@@ -1524,13 +1675,14 @@
                     flushUncommittedInterim();
                 }
 
+                // Trên điện thoại: nới ngưỡng phục hồi lên 1.8s và không cắt ngang nếu video vẫn đang phát tiếng
                 if (isMobileDevice && state.isListening) {
                     clearTimeout(speechEndRecoveryTimer);
                     speechEndRecoveryTimer = setTimeout(() => {
-                        if (!state.isListening || recognition !== rec) return;
+                        if (!state.isListening || recognition !== rec || mobileLiveVoiceDetected) return;
                         state.justRestartedRecognition = true;
                         launchSpeechRecognitionSession();
-                    }, 550);
+                    }, 1800);
                 }
             };
 
@@ -1621,7 +1773,7 @@
                     showToast(msg, 'error');
                     stopListening();
                 } else if (event.error === 'no-speech' || event.error === 'aborted' || event.error === 'network') {
-                    consecutiveEmptyCycles = Math.min(consecutiveEmptyCycles + 1, 6);
+                    consecutiveEmptyCycles = Math.min(consecutiveEmptyCycles + 1, 5);
                 }
             };
 
@@ -1636,15 +1788,15 @@
 
                 if (state.isListening) {
                     if (!sessionProducedTranscript) {
-                        consecutiveEmptyCycles = Math.min(consecutiveEmptyCycles + 1, 6);
+                        consecutiveEmptyCycles = Math.min(consecutiveEmptyCycles + 1, 5);
                     } else {
                         consecutiveEmptyCycles = 0;
                     }
 
-                    // Giãn nhịp khi yên tĩnh lâu để tránh iOS giới hạn tần suất phiên nhận diện
-                    const restartDelay = sessionProducedTranscript
-                        ? (isMobileDevice ? 220 : 60)
-                        : Math.min(1200, 350 + consecutiveEmptyCycles * 180);
+                    // Giữ độ trễ khởi động lại ngắn trên điện thoại (150ms–550ms) để không bỏ lỡ câu thoại đầu trong video
+                    const restartDelay = isMobileDevice
+                        ? (sessionProducedTranscript ? 150 : Math.min(550, 220 + consecutiveEmptyCycles * 65))
+                        : (sessionProducedTranscript ? 60 : Math.min(1200, 350 + consecutiveEmptyCycles * 180));
 
                     clearTimeout(restartDebounceTimer);
                     restartDebounceTimer = setTimeout(() => {
@@ -1721,9 +1873,10 @@
             renderLists();
         }
 
-        function startListening() {
+        async function startListening() {
             if (state.isListening) return;
 
+            const currentToken = ++listenSessionToken;
             hasFlushedSessionOnExit = false;
             state.isListening = true;
             state.lastResultIndex = -1;
@@ -1735,13 +1888,16 @@
             pendingInterimSegment = '';
             updateListeningUI(true);
 
-            launchSpeechRecognitionSession();
-            startHeartbeatWatchdog();
-
             if (isMobileDevice) {
                 enableMobileKeepAwake();
-                startMobileSpeechVisualizer();
+                // Mở luồng micro trước để cấu hình đúng chế độ lọc âm (tắt lọc ở chế độ thường / bật lọc ở Chế độ Cuộc họp)
+                await startMobileAudioCaptureAndVisualizer();
+                if (!state.isListening || listenSessionToken !== currentToken) return;
+                launchSpeechRecognitionSession();
+                startHeartbeatWatchdog();
             } else {
+                launchSpeechRecognitionSession();
+                startHeartbeatWatchdog();
                 startDesktopVocalDSPAndVisualizer();
             }
         }
@@ -1749,6 +1905,7 @@
         function stopListening() {
             if (state.isMeetingLocked) return;
 
+            listenSessionToken++;
             stopHeartbeatWatchdog();
             clearTimeout(trailingTranslateTimer);
             if (activeInterimAbortController) {
@@ -1837,7 +1994,7 @@
         });
 
         /* ============================================================================
-         * 8. CHẾ ĐỘ CUỘC HỌP (CHỈ KHÓA CẢM ỨNG TRÊN ĐIỆN THOẠI)
+         * 8. CHẾ ĐỘ CUỘC HỌP (TỰ CHUYỂN SANG LỌC TẠP ÂM & KHÓA CẢM ỨNG TRÊN ĐIỆN THOẠI)
          * ============================================================================ */
         const meetingLockShield = document.getElementById('meeting-lock-shield');
 
@@ -1853,10 +2010,14 @@
             meetingLockShield.addEventListener(evtName, blockMobileTouchEvents, { passive: false, capture: true });
         });
 
-        function activateMeetingLockMode() {
+        async function activateMeetingLockMode() {
             if (!isMobileDevice || state.isMeetingLocked) return;
 
             state.isMeetingLocked = true;
+            state.preMeetingSensitivity = state.sensitivity;
+            // Tự động chuyển sang chế độ lọc tạp âm hội thoại ('normal' - Lọc ồn họp)
+            state.sensitivity = 'normal';
+            applySensitivityProfile();
             setMobileView('live');
 
             document.getElementById('word-modal').classList.add('hidden');
@@ -1879,12 +2040,22 @@
             document.getElementById('live-vi-container').classList.replace('sm:text-xl', 'sm:text-2xl');
             document.getElementById('live-stage-hint').innerHTML = `
                 <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span>
-                <span class="text-amber-300">Phụ đề Cuộc họp trực tiếp (Đã khóa cảm ứng)</span>
+                <span class="text-amber-300">Phụ đề Cuộc họp trực tiếp (Lọc ồn họp & Khóa cảm ứng)</span>
             `;
 
             enableMobileKeepAwake();
             if (!state.isListening) {
-                startListening();
+                await startListening();
+            } else if (state.preMeetingSensitivity !== 'normal') {
+                const token = ++listenSessionToken;
+                if (pendingInterimSegment) {
+                    flushUncommittedInterim();
+                }
+                stopVocalDSPAndVisualizer();
+                await startMobileAudioCaptureAndVisualizer();
+                if (!state.isListening || !state.isMeetingLocked || listenSessionToken !== token) return;
+                state.justRestartedRecognition = true;
+                launchSpeechRecognitionSession();
             }
         }
 
@@ -1906,6 +2077,7 @@
                 return;
             }
             hasFlushedSessionOnExit = true;
+            listenSessionToken++;
 
             stopHeartbeatWatchdog();
             clearTimeout(trailingTranslateTimer);
@@ -1921,6 +2093,11 @@
 
             state.isListening = false;
             state.isMeetingLocked = false;
+            // Khôi phục lại chế độ ít lọc mặc định ('high' - Thu loa / Video) khi rời khỏi chế độ cuộc họp
+            state.sensitivity = state.preMeetingSensitivity || 'high';
+            state.preMeetingSensitivity = null;
+            applySensitivityProfile();
+
             disableMobileKeepAwake();
             stopVocalDSPAndVisualizer();
             stopAndDestroySpeechRecognition();
