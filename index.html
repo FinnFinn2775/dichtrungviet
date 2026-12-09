@@ -305,7 +305,6 @@
         </div>
     </div>
 
-    <!-- Không dùng autoplay trên video ẩn để tránh iOS chuyển AVAudioSession sang Playback -->
     <canvas id="pip-canvas" width="800" height="450" class="hidden"></canvas>
     <video id="pip-video" playsinline muted loop class="fixed -top-[9999px] -left-[9999px] w-1 h-1 opacity-0 pointer-events-none"></video>
 
@@ -347,12 +346,12 @@
          * 2. QUẢN LÝ TRẠNG THÁI, STORAGE, TOAST & GIỮ SÁNG MÀN HÌNH
          * ============================================================================ */
         const STORAGE_KEYS = {
-            HISTORY: 'zhvi_live_history_v7',
-            VOCAB: 'zhvi_live_vocab_v7',
-            THEME: 'zhvi_live_theme_v7',
-            RUBY: 'zhvi_live_ruby_v7',
-            PIP_SIZE: 'zhvi_live_pip_size_v7',
-            SENSITIVITY: 'zhvi_live_sens_v7'
+            HISTORY: 'zhvi_live_history_v8',
+            VOCAB: 'zhvi_live_vocab_v8',
+            THEME: 'zhvi_live_theme_v8',
+            RUBY: 'zhvi_live_ruby_v8',
+            PIP_SIZE: 'zhvi_live_pip_size_v8',
+            SENSITIVITY: 'zhvi_live_sens_v8'
         };
 
         const translationCache = new Map();
@@ -360,7 +359,6 @@
         const state = {
             isListening: false,
             isRecognitionConnected: false,
-            isWaitingPermission: false,
             isMeetingLocked: false,
             sensitivity: localStorage.getItem(STORAGE_KEYS.SENSITIVITY) || 'high',
             showRubyPinyin: localStorage.getItem(STORAGE_KEYS.RUBY) !== 'false',
@@ -602,6 +600,31 @@
             ? new Intl.Segmenter('zh-CN', { granularity: 'word' })
             : null;
 
+        function splitClauseAtWordBoundary(text, maxLen = 22) {
+            const punctMatch = text.match(/^(.{10,26}[，。！？、；,.!?;])(.*)$/);
+            if (punctMatch && punctMatch[1]) {
+                return [punctMatch[1], punctMatch[2] || ''];
+            }
+
+            if (segmenter) {
+                let safeCutIndex = 0;
+                for (const seg of segmenter.segment(text)) {
+                    const endIdx = seg.index + seg.segment.length;
+                    if (endIdx <= maxLen) {
+                        safeCutIndex = endIdx;
+                    } else {
+                        if (safeCutIndex === 0) safeCutIndex = endIdx;
+                        break;
+                    }
+                }
+                if (safeCutIndex > 0 && safeCutIndex < text.length) {
+                    return [text.slice(0, safeCutIndex), text.slice(safeCutIndex)];
+                }
+            }
+
+            return [text.slice(0, maxLen), text.slice(maxLen)];
+        }
+
         function segmentChineseText(text) {
             if (!text) return [];
             if (segmenter) {
@@ -810,10 +833,7 @@
             dbLabel.textContent = `${percent}%`;
 
             const threshold = state.sensitivity === 'high' ? 8 : 16;
-            if (state.isWaitingPermission) {
-                vadBadge.textContent = 'Chờ cấp quyền micro...';
-                vadBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 transition-colors';
-            } else if (!state.isRecognitionConnected) {
+            if (!state.isRecognitionConnected) {
                 vadBadge.textContent = 'Đang kết nối micro...';
                 vadBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 transition-colors';
             } else if (percent >= threshold) {
@@ -1005,7 +1025,6 @@
         let iosSpeechEndFlushTimer = null;
         let lastRecognitionEventAt = 0;
         let startRetryAttempt = 0;
-        let isMobileMicPrimed = false;
 
         function clearRecognitionTimers() {
             clearTimeout(recognitionStartTimer);
@@ -1026,6 +1045,7 @@
                 const oldRec = recognition;
                 recognition = null;
                 oldRec.onstart = null;
+                oldRec.onaudiostart = null;
                 oldRec.onsoundstart = null;
                 oldRec.onspeechstart = null;
                 oldRec.onspeechend = null;
@@ -1057,10 +1077,9 @@
 
         function startRecognitionHeartbeat() {
             if (recognitionHeartbeatInterval) clearInterval(recognitionHeartbeatInterval);
-            // Làm mới nhẹ nhàng nếu phiên nhận diện bị im lặng quá lâu (22s trên iOS, 35s trên Desktop)
             const maxIdleMs = isMobileDevice ? 22000 : 35000;
             recognitionHeartbeatInterval = setInterval(() => {
-                if (!state.isListening || state.isWaitingPermission) return;
+                if (!state.isListening) return;
                 if (state.isRecognitionConnected && (Date.now() - lastRecognitionEventAt > maxIdleMs)) {
                     if (recognition) {
                         try { recognition.stop(); } catch (e) { scheduleRecognitionStart(120, true); }
@@ -1069,41 +1088,16 @@
             }, 4000);
         }
 
-        // Mồi quyền micro 1 lần duy nhất trên iPhone rồi đóng track ngay để giải phóng phần cứng cho SFSpeechRecognizer
-        async function primeMobileMicrophoneOnce() {
-            if (!isMobileDevice || isMobileMicPrimed) return true;
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                isMobileMicPrimed = true;
-                return true;
-            }
-
-            state.isWaitingPermission = true;
-            updateListeningUI(true);
-
-            try {
-                const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                tempStream.getTracks().forEach(track => track.stop());
-                isMobileMicPrimed = true;
-                state.isWaitingPermission = false;
-                return true;
-            } catch (err) {
-                state.isWaitingPermission = false;
-                showToast('Không thể truy cập Micro. Hãy kiểm tra Cài đặt > Safari > Micro trên iPhone!', 'error');
-                stopListening();
-                return false;
-            }
-        }
-
         function scheduleRecognitionStart(delayMs = 0, forceReset = false) {
             clearTimeout(recognitionStartTimer);
-            if (!state.isListening || state.isWaitingPermission) return;
+            if (!state.isListening) return;
 
             if (forceReset && recognition) {
                 destroySpeechRecognition();
             }
 
             const runStart = () => {
-                if (!state.isListening || state.isWaitingPermission) return;
+                if (!state.isListening) return;
 
                 if (!SpeechRecognition) {
                     showToast('Trình duyệt không hỗ trợ nhận diện giọng nói. Hãy mở trang bằng Safari trên iPhone hoặc Chrome/Edge!', 'error');
@@ -1113,7 +1107,7 @@
 
                 if (recognition) {
                     destroySpeechRecognition();
-                    scheduleRecognitionStart(isMobileDevice ? 150 : 25, false);
+                    scheduleRecognitionStart(isMobileDevice ? 120 : 25, false);
                     return;
                 }
 
@@ -1128,7 +1122,7 @@
                 } catch (err) {
                     recognition = null;
                     startRetryAttempt++;
-                    const backoff = Math.min(1200, (isMobileDevice ? 180 : 50) * startRetryAttempt);
+                    const backoff = Math.min(1200, (isMobileDevice ? 150 : 50) * startRetryAttempt);
                     if (startRetryAttempt <= 8) {
                         scheduleRecognitionStart(backoff, false);
                     } else {
@@ -1150,19 +1144,25 @@
 
             const rec = new SpeechRecognition();
             rec.lang = 'zh-CN';
-            rec.continuous = true;
+            // Trên iOS Safari, continuous = false stream interimResults trực tiếp và kết thúc sạch từng câu để tự nối tiếp ngay ở onend
+            rec.continuous = !isMobileDevice;
             rec.interimResults = true;
             rec.maxAlternatives = 1;
 
             rec.onstart = () => {
                 if (recognition !== rec) return;
                 state.isRecognitionConnected = true;
-                state.isWaitingPermission = false;
                 startRetryAttempt = 0;
                 lastRecognitionEventAt = Date.now();
                 state.autoCommittedLength = 0;
                 updateListeningUI(true);
                 startRecognitionHeartbeat();
+            };
+
+            rec.onaudiostart = () => {
+                if (recognition !== rec) return;
+                lastRecognitionEventAt = Date.now();
+                mobileSpeechActivityLevel = Math.max(mobileSpeechActivityLevel, 24);
             };
 
             rec.onsoundstart = () => {
@@ -1179,7 +1179,6 @@
                 mobileSpeechActivityLevel = Math.max(mobileSpeechActivityLevel, 78);
             };
 
-            // Khắc phục lỗi riêng của iOS Safari: đôi khi onspeechend kích hoạt nhưng onend bị treo
             rec.onspeechend = () => {
                 if (recognition !== rec || !isMobileDevice) return;
                 clearTimeout(iosSpeechEndFlushTimer);
@@ -1187,7 +1186,7 @@
                     if (state.isListening && recognition === rec) {
                         try { rec.stop(); } catch (e) {}
                     }
-                }, 1400);
+                }, 1100);
             };
 
             rec.onresult = (event) => {
@@ -1218,18 +1217,10 @@
                         let activeSegment = fullZhInterim.slice(state.autoCommittedLength);
 
                         if (activeSegment.length > 26) {
-                            const splitMatch = activeSegment.match(/^(.{10,26}[，。！？、；,.!?;])(.*)$/);
-                            if (splitMatch && splitMatch[1]) {
-                                const completedClause = splitMatch[1];
-                                state.autoCommittedLength += completedClause.length;
-                                activeSegment = splitMatch[2] || '';
-                                commitFinalSentence(completedClause);
-                            } else {
-                                const forcedClause = activeSegment.slice(0, 22);
-                                state.autoCommittedLength += forcedClause.length;
-                                activeSegment = activeSegment.slice(22);
-                                commitFinalSentence(forcedClause);
-                            }
+                            const [completedClause, restSegment] = splitClauseAtWordBoundary(activeSegment, 22);
+                            state.autoCommittedLength += completedClause.length;
+                            activeSegment = restSegment;
+                            commitFinalSentence(completedClause);
                         }
 
                         if (activeSegment) {
@@ -1281,7 +1272,7 @@
 
                 if (state.isListening) {
                     updateListeningUI(true);
-                    scheduleRecognitionStart(isMobileDevice ? 110 : 15, false);
+                    scheduleRecognitionStart(isMobileDevice ? 45 : 15, false);
                 } else {
                     updateListeningUI(false);
                 }
@@ -1338,7 +1329,7 @@
             renderLists();
         }
 
-        async function startListening() {
+        function startListening() {
             if (state.isListening) return;
 
             hasFlushedSessionOnExit = false;
@@ -1349,16 +1340,13 @@
             startRetryAttempt = 0;
             updateListeningUI(true);
 
-            if (isMobileDevice) {
-                enableMobileKeepAwake();
-                startMobileSpeechVisualizer();
+            // Gọi đồng bộ ngay lập tức trong sự kiện chạm của người dùng để iOS Safari cấp phiên micro chuẩn
+            scheduleRecognitionStart(0, Boolean(recognition));
 
-                // Nếu chưa mồi quyền micro lần đầu trên iPhone, chờ người dùng bấm "Cho phép" xong mới gọi SpeechRecognition.start()
-                const ok = await primeMobileMicrophoneOnce();
-                if (!ok || !state.isListening) return;
-                scheduleRecognitionStart(0, Boolean(recognition));
+            if (isMobileDevice) {
+                startMobileSpeechVisualizer();
+                enableMobileKeepAwake();
             } else {
-                scheduleRecognitionStart(0, Boolean(recognition));
                 startDesktopVocalDSPAndVisualizer();
             }
         }
@@ -1371,7 +1359,6 @@
 
             state.isListening = false;
             state.isRecognitionConnected = false;
-            state.isWaitingPermission = false;
             state.autoCommittedLength = 0;
             updateListeningUI(false);
             disableMobileKeepAwake();
@@ -1403,7 +1390,7 @@
                 } else {
                     badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
                     dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
-                    statusText.textContent = state.isWaitingPermission ? 'Chờ cấp quyền...' : 'Đang kết nối...';
+                    statusText.textContent = 'Đang kết nối...';
                 }
             } else {
                 desktopBtn.className = 'relative py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]';
@@ -1479,12 +1466,12 @@
         });
 
         /* ============================================================================
-         * 9. TỰ LƯU & RESET KHI THOÁT TRÊN ĐIỆN THOẠI (KHÔNG NGẮT LÚC HỎI QUYỀN MIC)
+         * 9. TỰ LƯU & RESET KHI THOÁT TRÊN ĐIỆN THOẠI (MÁY TÍNH CHUYỂN TAB VẪN CHẠY)
          * ============================================================================ */
         let hasFlushedSessionOnExit = false;
 
         function resetMobileSessionOnExit() {
-            if (!isMobileDevice || hasFlushedSessionOnExit || state.isWaitingPermission) return;
+            if (!isMobileDevice || hasFlushedSessionOnExit) return;
             hasFlushedSessionOnExit = true;
 
             clearTimeout(trailingTranslateTimer);
