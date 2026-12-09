@@ -305,12 +305,13 @@
         </div>
     </div>
 
+    <!-- Không dùng autoplay trên video ẩn để tránh iOS chuyển AVAudioSession sang Playback -->
     <canvas id="pip-canvas" width="800" height="450" class="hidden"></canvas>
-    <video id="pip-video" playsinline muted loop autoplay class="fixed -top-[9999px] -left-[9999px] w-1 h-1 opacity-0 pointer-events-none"></video>
+    <video id="pip-video" playsinline muted loop class="fixed -top-[9999px] -left-[9999px] w-1 h-1 opacity-0 pointer-events-none"></video>
 
     <script>
         /* ============================================================================
-         * 1. NHẬN DIỆN THIẾT BỊ (ĐIỆN THOẠI VS MÁY TÍNH)
+         * 1. NHẬN DIỆN THIẾT BỊ (IPHONE/MOBILE VS MÁY TÍNH)
          * ============================================================================ */
         function detectMobileDevice() {
             const ua = navigator.userAgent || '';
@@ -346,12 +347,12 @@
          * 2. QUẢN LÝ TRẠNG THÁI, STORAGE, TOAST & GIỮ SÁNG MÀN HÌNH
          * ============================================================================ */
         const STORAGE_KEYS = {
-            HISTORY: 'zhvi_live_history_v6',
-            VOCAB: 'zhvi_live_vocab_v6',
-            THEME: 'zhvi_live_theme_v6',
-            RUBY: 'zhvi_live_ruby_v6',
-            PIP_SIZE: 'zhvi_live_pip_size_v6',
-            SENSITIVITY: 'zhvi_live_sens_v6'
+            HISTORY: 'zhvi_live_history_v7',
+            VOCAB: 'zhvi_live_vocab_v7',
+            THEME: 'zhvi_live_theme_v7',
+            RUBY: 'zhvi_live_ruby_v7',
+            PIP_SIZE: 'zhvi_live_pip_size_v7',
+            SENSITIVITY: 'zhvi_live_sens_v7'
         };
 
         const translationCache = new Map();
@@ -359,6 +360,7 @@
         const state = {
             isListening: false,
             isRecognitionConnected: false,
+            isWaitingPermission: false,
             isMeetingLocked: false,
             sensitivity: localStorage.getItem(STORAGE_KEYS.SENSITIVITY) || 'high',
             showRubyPinyin: localStorage.getItem(STORAGE_KEYS.RUBY) !== 'false',
@@ -409,7 +411,7 @@
             setTimeout(() => {
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 220);
-            }, 2400);
+            }, 3200);
         }
 
         function showConfirm(title, desc, onConfirm) {
@@ -545,7 +547,6 @@
             const pinyin = getAccuratePinyin(zhOnly);
             const viText = await translateWithFallback(zhOnly, 'zh-CN', 'vi');
 
-            // Bỏ qua nếu đã có gói dịch mới hơn hoàn thành trước đó (chống giật lùi câu)
             if (isInterim && mySeq < lastDispatchedSeqId) return null;
             lastDispatchedSeqId = Math.max(lastDispatchedSeqId, mySeq);
 
@@ -570,7 +571,6 @@
             const cached = translationCache.get(zhOnly);
             const prefixPreview = cached ? cached.vi : findInstantPrefixPreview(zhOnly);
 
-            // Hiển thị ngay chữ Hán + Pinyin trong 0ms
             updateLiveDisplay(zhOnly, instantPinyin, prefixPreview);
 
             if (cached) return;
@@ -588,7 +588,6 @@
                 updateLiveDisplay(res.zh, res.pinyin, res.vi);
             };
 
-            // Leading-edge: bắn ngay 0ms cho âm tiết đầu tiên hoặc khi đã qua 65ms
             if (elapsed >= THROTTLE_MS) {
                 executeFetch();
             } else {
@@ -701,7 +700,7 @@
 
             const resumeAfterTTS = () => {
                 if (wasListening && state.isListening && isMobileDevice) {
-                    scheduleRecognitionStart(180);
+                    scheduleRecognitionStart(350, false);
                 }
             };
             utterance.onend = resumeAfterTTS;
@@ -736,7 +735,7 @@
         });
 
         /* ============================================================================
-         * 6. BỘ LỌC DSP & CHÓ CANH ÂM HỌC (ACOUSTIC VAD WATCHDOG)
+         * 6. BỘ LỌC DSP & SÓNG ÂM (ĐỘC LẬP GIỮA IPHONE VÀ MÁY TÍNH)
          * ============================================================================ */
         let audioContext = null;
         let mediaStream = null;
@@ -811,7 +810,10 @@
             dbLabel.textContent = `${percent}%`;
 
             const threshold = state.sensitivity === 'high' ? 8 : 16;
-            if (!state.isRecognitionConnected) {
+            if (state.isWaitingPermission) {
+                vadBadge.textContent = 'Chờ cấp quyền micro...';
+                vadBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 transition-colors';
+            } else if (!state.isRecognitionConnected) {
                 vadBadge.textContent = 'Đang kết nối micro...';
                 vadBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 transition-colors';
             } else if (percent >= threshold) {
@@ -954,7 +956,6 @@
                     const gainFactor = state.sensitivity === 'high' ? 1.55 : 1.05;
                     const percent = Math.min(100, Math.round((vocalAvg / 115) * 100 * gainFactor));
 
-                    // Chó canh âm học: nếu phát hiện giọng nói rõ > 1.8s nhưng SpeechRecognition im lặng > 3.5s -> tự làm mới phiên ngay
                     if (percent >= 18) {
                         desktopSustainedVoiceMs += dt;
                         if (desktopSustainedVoiceMs > 1800 && (Date.now() - lastRecognitionEventAt > 3500)) {
@@ -995,21 +996,22 @@
         }
 
         /* ============================================================================
-         * 7. NHẬN DIỆN GIỌNG NÓI TỨC THÌ (0ms CAPTURE & ZERO-GAP AUTO-RESTART)
+         * 7. NHẬN DIỆN GIỌNG NÓI CHUYÊN BIỆT CHO IPHONE SAFARI & DESKTOP
          * ============================================================================ */
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
         let recognitionStartTimer = null;
-        let recognitionConnectWatchdog = null;
         let recognitionHeartbeatInterval = null;
+        let iosSpeechEndFlushTimer = null;
         let lastRecognitionEventAt = 0;
         let startRetryAttempt = 0;
+        let isMobileMicPrimed = false;
 
         function clearRecognitionTimers() {
             clearTimeout(recognitionStartTimer);
             recognitionStartTimer = null;
-            clearTimeout(recognitionConnectWatchdog);
-            recognitionConnectWatchdog = null;
+            clearTimeout(iosSpeechEndFlushTimer);
+            iosSpeechEndFlushTimer = null;
             if (recognitionHeartbeatInterval) {
                 clearInterval(recognitionHeartbeatInterval);
                 recognitionHeartbeatInterval = null;
@@ -1055,37 +1057,63 @@
 
         function startRecognitionHeartbeat() {
             if (recognitionHeartbeatInterval) clearInterval(recognitionHeartbeatInterval);
-            // Trên iOS Safari, WebKit hay tự ngắt luồng âm thanh sau ~15s im lặng mà không gọi onend
-            const maxIdleMs = isMobileDevice ? 14000 : 30000;
+            // Làm mới nhẹ nhàng nếu phiên nhận diện bị im lặng quá lâu (22s trên iOS, 35s trên Desktop)
+            const maxIdleMs = isMobileDevice ? 22000 : 35000;
             recognitionHeartbeatInterval = setInterval(() => {
-                if (!state.isListening) return;
+                if (!state.isListening || state.isWaitingPermission) return;
                 if (state.isRecognitionConnected && (Date.now() - lastRecognitionEventAt > maxIdleMs)) {
-                    scheduleRecognitionStart(isMobileDevice ? 60 : 20, true);
+                    if (recognition) {
+                        try { recognition.stop(); } catch (e) { scheduleRecognitionStart(120, true); }
+                    }
                 }
-            }, 3000);
+            }, 4000);
+        }
+
+        // Mồi quyền micro 1 lần duy nhất trên iPhone rồi đóng track ngay để giải phóng phần cứng cho SFSpeechRecognizer
+        async function primeMobileMicrophoneOnce() {
+            if (!isMobileDevice || isMobileMicPrimed) return true;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                isMobileMicPrimed = true;
+                return true;
+            }
+
+            state.isWaitingPermission = true;
+            updateListeningUI(true);
+
+            try {
+                const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                tempStream.getTracks().forEach(track => track.stop());
+                isMobileMicPrimed = true;
+                state.isWaitingPermission = false;
+                return true;
+            } catch (err) {
+                state.isWaitingPermission = false;
+                showToast('Không thể truy cập Micro. Hãy kiểm tra Cài đặt > Safari > Micro trên iPhone!', 'error');
+                stopListening();
+                return false;
+            }
         }
 
         function scheduleRecognitionStart(delayMs = 0, forceReset = false) {
             clearTimeout(recognitionStartTimer);
-            clearTimeout(recognitionConnectWatchdog);
-            if (!state.isListening) return;
+            if (!state.isListening || state.isWaitingPermission) return;
 
             if (forceReset && recognition) {
                 destroySpeechRecognition();
             }
 
             const runStart = () => {
-                if (!state.isListening) return;
+                if (!state.isListening || state.isWaitingPermission) return;
 
                 if (!SpeechRecognition) {
-                    showToast('Trình duyệt không hỗ trợ nhận diện giọng nói. Hãy dùng Safari (iOS) hoặc Chrome/Edge.', 'error');
+                    showToast('Trình duyệt không hỗ trợ nhận diện giọng nói. Hãy mở trang bằng Safari trên iPhone hoặc Chrome/Edge!', 'error');
                     stopListening();
                     return;
                 }
 
                 if (recognition) {
                     destroySpeechRecognition();
-                    scheduleRecognitionStart(isMobileDevice ? 60 : 20, false);
+                    scheduleRecognitionStart(isMobileDevice ? 150 : 25, false);
                     return;
                 }
 
@@ -1100,21 +1128,14 @@
                 } catch (err) {
                     recognition = null;
                     startRetryAttempt++;
-                    const backoff = Math.min(800, (isMobileDevice ? 80 : 40) * startRetryAttempt);
+                    const backoff = Math.min(1200, (isMobileDevice ? 180 : 50) * startRetryAttempt);
                     if (startRetryAttempt <= 8) {
                         scheduleRecognitionStart(backoff, false);
                     } else {
                         startRetryAttempt = 0;
-                        scheduleRecognitionStart(900, false);
+                        scheduleRecognitionStart(1200, false);
                     }
-                    return;
                 }
-
-                recognitionConnectWatchdog = setTimeout(() => {
-                    if (state.isListening && recognition === rec && !state.isRecognitionConnected) {
-                        scheduleRecognitionStart(isMobileDevice ? 70 : 30, true);
-                    }
-                }, 2200);
             };
 
             if (delayMs > 0) {
@@ -1129,15 +1150,14 @@
 
             const rec = new SpeechRecognition();
             rec.lang = 'zh-CN';
-            // Trên Mobile (iOS Safari), continuous = false trả về interimResults tức thì hơn và tự kết thúc câu sạch sẽ rồi nối tiếp trong 35ms
-            rec.continuous = !isMobileDevice;
+            rec.continuous = true;
             rec.interimResults = true;
             rec.maxAlternatives = 1;
 
             rec.onstart = () => {
                 if (recognition !== rec) return;
-                clearTimeout(recognitionConnectWatchdog);
                 state.isRecognitionConnected = true;
+                state.isWaitingPermission = false;
                 startRetryAttempt = 0;
                 lastRecognitionEventAt = Date.now();
                 state.autoCommittedLength = 0;
@@ -1147,18 +1167,32 @@
 
             rec.onsoundstart = () => {
                 if (recognition !== rec) return;
+                clearTimeout(iosSpeechEndFlushTimer);
                 lastRecognitionEventAt = Date.now();
                 mobileSpeechActivityLevel = Math.max(mobileSpeechActivityLevel, 45);
             };
 
             rec.onspeechstart = () => {
                 if (recognition !== rec) return;
+                clearTimeout(iosSpeechEndFlushTimer);
                 lastRecognitionEventAt = Date.now();
                 mobileSpeechActivityLevel = Math.max(mobileSpeechActivityLevel, 78);
             };
 
+            // Khắc phục lỗi riêng của iOS Safari: đôi khi onspeechend kích hoạt nhưng onend bị treo
+            rec.onspeechend = () => {
+                if (recognition !== rec || !isMobileDevice) return;
+                clearTimeout(iosSpeechEndFlushTimer);
+                iosSpeechEndFlushTimer = setTimeout(() => {
+                    if (state.isListening && recognition === rec) {
+                        try { rec.stop(); } catch (e) {}
+                    }
+                }, 1400);
+            };
+
             rec.onresult = (event) => {
                 if (recognition !== rec || !state.isListening) return;
+                clearTimeout(iosSpeechEndFlushTimer);
                 lastRecognitionEventAt = Date.now();
                 mobileSpeechActivityLevel = Math.min(98, Math.max(mobileSpeechActivityLevel + 30, 76));
 
@@ -1222,28 +1256,32 @@
 
             rec.onerror = (event) => {
                 if (recognition !== rec) return;
+                clearTimeout(iosSpeechEndFlushTimer);
                 lastRecognitionEventAt = Date.now();
 
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-                    showToast('Quyền Micro bị chặn. Hãy cho phép Micro trong Cài đặt Safari / trình duyệt!', 'error');
+                    const msg = isMobileDevice
+                        ? 'iPhone đang chặn nhận diện giọng nói. Hãy bật "Đọc chính tả" (Cài đặt > Cài đặt chung > Bàn phím) và cho phép Micro!'
+                        : 'Quyền Micro bị chặn. Hãy cho phép Micro trên thanh địa chỉ trình duyệt!';
+                    showToast(msg, 'error');
                     stopListening();
                     return;
                 }
                 if (event.error === 'audio-capture') {
-                    showToast('Đang kết nối lại tín hiệu Micro...', 'warning');
+                    showToast('Micro đang bận, đang tự động kết nối lại...', 'warning');
                 }
             };
 
             rec.onend = () => {
                 if (recognition !== rec) return;
-                clearTimeout(recognitionConnectWatchdog);
+                clearTimeout(iosSpeechEndFlushTimer);
                 state.isRecognitionConnected = false;
                 state.autoCommittedLength = 0;
                 recognition = null;
 
                 if (state.isListening) {
-                    // Phiên trước đã đóng hoàn toàn nên mở lại cực nhanh (35ms mobile / 10ms desktop) mà không đụng độ AudioSession
-                    scheduleRecognitionStart(isMobileDevice ? 35 : 10, false);
+                    updateListeningUI(true);
+                    scheduleRecognitionStart(isMobileDevice ? 110 : 15, false);
                 } else {
                     updateListeningUI(false);
                 }
@@ -1300,7 +1338,7 @@
             renderLists();
         }
 
-        function startListening() {
+        async function startListening() {
             if (state.isListening) return;
 
             hasFlushedSessionOnExit = false;
@@ -1311,13 +1349,16 @@
             startRetryAttempt = 0;
             updateListeningUI(true);
 
-            // Bắt đầu nhận diện ngay lập tức ở 0ms trong sự kiện chạm của người dùng
-            scheduleRecognitionStart(0, Boolean(recognition));
-
             if (isMobileDevice) {
                 enableMobileKeepAwake();
                 startMobileSpeechVisualizer();
+
+                // Nếu chưa mồi quyền micro lần đầu trên iPhone, chờ người dùng bấm "Cho phép" xong mới gọi SpeechRecognition.start()
+                const ok = await primeMobileMicrophoneOnce();
+                if (!ok || !state.isListening) return;
+                scheduleRecognitionStart(0, Boolean(recognition));
             } else {
+                scheduleRecognitionStart(0, Boolean(recognition));
                 startDesktopVocalDSPAndVisualizer();
             }
         }
@@ -1330,6 +1371,7 @@
 
             state.isListening = false;
             state.isRecognitionConnected = false;
+            state.isWaitingPermission = false;
             state.autoCommittedLength = 0;
             updateListeningUI(false);
             disableMobileKeepAwake();
@@ -1361,7 +1403,7 @@
                 } else {
                     badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
                     dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
-                    statusText.textContent = 'Đang kết nối...';
+                    statusText.textContent = state.isWaitingPermission ? 'Chờ cấp quyền...' : 'Đang kết nối...';
                 }
             } else {
                 desktopBtn.className = 'relative py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]';
@@ -1437,12 +1479,12 @@
         });
 
         /* ============================================================================
-         * 9. TỰ LƯU & RESET KHI THOÁT TRÊN ĐIỆN THOẠI (MÁY TÍNH CHUYỂN TAB VẪN CHẠY)
+         * 9. TỰ LƯU & RESET KHI THOÁT TRÊN ĐIỆN THOẠI (KHÔNG NGẮT LÚC HỎI QUYỀN MIC)
          * ============================================================================ */
         let hasFlushedSessionOnExit = false;
 
         function resetMobileSessionOnExit() {
-            if (!isMobileDevice || hasFlushedSessionOnExit) return;
+            if (!isMobileDevice || hasFlushedSessionOnExit || state.isWaitingPermission) return;
             hasFlushedSessionOnExit = true;
 
             clearTimeout(trailingTranslateTimer);
@@ -1958,7 +2000,6 @@
             applyTheme(nextDark);
         });
 
-        // Làm ấm kết nối mạng tới máy chủ dịch ngay khi mở ứng dụng để gói dịch đầu tiên đạt độ trễ thấp nhất
         function warmUpTranslationEndpoint() {
             fetchGoogleTranslateFast('好', 'zh-CN', 'vi')
                 .then(res => { if (res) translationCache.set('好', { zh: '好', pinyin: 'hǎo', vi: res, seq: 0 }); })
